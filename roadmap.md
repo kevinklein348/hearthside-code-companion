@@ -14,3 +14,5 @@
 - [x] Desktop-App per GitHub Release verlinken: Download-Knöpfe auf `/` und `/setup` zeigen auf die Release-URL (`src/lib/downloads.ts`)
 - [ ] GitHub-Repository öffentlich machen (oder separates, öffentliches Download-Repo anlegen), damit der Release-Link für Besucher funktioniert – aktuell antwortet GitHub mit 404
 - [ ] GitHub-Projektseite (README) als richtige Nodus-Beschreibung mit Anleitung
+- [ ] Einrichtungs-Assistent auf `/setup` mit AI Gateway und geschütztem Postfach (`/inbox`)
+- [ ] Windows-Installer / Launcher bauen, damit Besucher `Nodus.exe` nicht erst aus einer ZIP entpacken müssen

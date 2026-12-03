@@ -31,7 +31,7 @@ use the editor.
 
 ## Project Architecture Rules
 
-- **Zero-credit local-first architecture.** All chat threads, messages, memories, documents, skills, notes, tasks, and workspace files live exclusively in browser IndexedDB (`src/lib/db.ts` via Dexie) and settings in `localStorage` (`src/lib/settings.ts`); do not add Lovable Cloud or server-side AI Gateway calls unless the user explicitly asks to switch back.
+- **Local-first core agent with Cloud-backed setup support.** All core Nodus chat threads, messages, memories, documents, skills, notes, tasks, and workspace files stay exclusively in browser IndexedDB (`src/lib/db.ts` via Dexie) and `localStorage` (`src/lib/settings.ts`). The sole intentional Cloud/AI Gateway exception is the `/setup` help assistant (`src/routes/api/setup-assistant.ts` via `@lovable.dev/ai-gateway`) and its forwarded support-request inbox (`public.support_requests`, `public.user_roles`, `/inbox`) backed by Lovable Cloud.
 - **Direct browser LLM inference.** Inference streams directly from the browser (`src/lib/llm.ts`) to user-configured Ollama (local PC or user-rented cloud server) or an OpenAI-compatible endpoint with user-supplied keys.
 - **Sandboxed code and skill execution.** User- and agent-authored JavaScript (`run_code`, `create_skill`, `run_skill`) must run only inside the isolated Web Worker in `src/lib/sandbox.ts` with a strict timeout and blocked network/storage globals.
 - **Dedicated thread URLs.** Every conversation lives at `/chat/$threadId` with `ChatWorkspace` keyed by `threadId` so reloads restore the exact thread and messages cannot bleed across threads.
