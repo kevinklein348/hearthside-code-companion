@@ -38,6 +38,11 @@ export const EN_STRINGS: AppStrings = {
     introStrong:
       "everything is 100% anonymous unless you deliberately connect an external cloud model.",
     downloadBtn: "Download Nodus for PC (.zip)",
+    desktopBtn: "Download Windows app (Nodus.exe)",
+    desktopHint:
+      "Unzip the file and double-click Nodus.exe — no PowerShell, no Node.js needed.",
+    sourceZipPre: "Other platforms (macOS / Linux): ",
+    sourceZipPost: " with start scripts and a README.",
     openChatBtn: "Go to chat",
     openingChatBtn: "Opening chat…",
     setupBtn: "View setup guide",
@@ -270,6 +275,9 @@ export const EN_STRINGS: AppStrings = {
     recommendedDesc4: " and connects straight to Ollama without hurdles.",
     downloadZipBtn: "Download Nodus (nodus-lokal.zip)",
     zipIncludes: "Includes all files, start scripts & README",
+    desktopBtn: "Download Windows app (Nodus.exe)",
+    desktopNote:
+      "Unzip the file and double-click Nodus.exe. On first launch Windows may show a warning – choose “More info” and then “Run anyway”.",
     winStep1Pre: "1. Install ",
     winStep1Post: " once using the official installer from ",
     winStep2Pre: "2. Unzip ",

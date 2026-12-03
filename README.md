@@ -45,8 +45,17 @@ testen" prüfen und ein Modell auswählen.
 ## Desktop-App
 
 Für Windows gibt es eine fertige App mit `Nodus.exe` – ohne Node.js, ohne
-PowerShell. Sie liegt als Anhang im neuesten **Releases**-Bereich dieses
-Repositorys. Nach dem Entpacken die `Nodus.exe` im Ordner doppelklicken.
+PowerShell. Sie liegt als Anhang im **Releases**-Bereich dieses Repositorys:
+
+https://github.com/kevinklein348/hearthside-code-companion/releases/download/Nodus.exe/Nodus-win32-x64.zip
+
+Nach dem Entpacken die `Nodus.exe` im Ordner doppelklicken. Beim ersten Start kann
+Windows eine Warnung anzeigen – dann auf „Weitere Informationen" und „Trotzdem
+ausführen" klicken.
+
+**Wichtig:** Damit Besucher deiner Website die App herunterladen können, muss das
+Repository öffentlich sein. Solange es auf „Private" steht, antwortet GitHub auf
+den Download-Link mit „Not Found".
 
 ## Datenschutz
 

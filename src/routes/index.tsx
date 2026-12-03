@@ -13,6 +13,12 @@ import { useState } from "react";
 import { NodusLogo } from "@/components/NodusLogo";
 import { Button } from "@/components/ui/button";
 import { ensureInitialThread, notifyDataChanged } from "@/lib/db";
+import {
+  DESKTOP_APP_DOWNLOAD_URL,
+  DESKTOP_APP_FILE_NAME,
+  SOURCE_ZIP_DOWNLOAD_URL,
+  SOURCE_ZIP_FILE_NAME,
+} from "@/lib/downloads";
 import { useLanguage } from "@/lib/i18n";
 
 export const Route = createFileRoute("/")({
@@ -77,9 +83,9 @@ function Index() {
 
           <div className="flex flex-wrap items-center gap-3 pt-1">
             <Button asChild size="lg" className="gap-2">
-              <a href="/downloads/nodus-lokal.zip" download="nodus-lokal.zip">
+              <a href={DESKTOP_APP_DOWNLOAD_URL} download={DESKTOP_APP_FILE_NAME}>
                 <DownloadIcon className="size-4" />
-                {t.home.downloadBtn}
+                {t.home.desktopBtn}
               </a>
             </Button>
             <Button
@@ -98,6 +104,21 @@ function Index() {
                 {t.home.setupBtn}
               </Link>
             </Button>
+          </div>
+
+          <div className="space-y-1 text-xs text-muted-foreground">
+            <p>{t.home.desktopHint}</p>
+            <p>
+              {t.home.sourceZipPre}
+              <a
+                href={SOURCE_ZIP_DOWNLOAD_URL}
+                download={SOURCE_ZIP_FILE_NAME}
+                className="text-primary underline underline-offset-2"
+              >
+                {SOURCE_ZIP_FILE_NAME}
+              </a>
+              {t.home.sourceZipPost}
+            </p>
           </div>
         </section>
 

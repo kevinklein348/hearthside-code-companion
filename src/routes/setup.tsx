@@ -19,6 +19,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { createId, ensureInitialThread, notifyDataChanged } from "@/lib/db";
+import {
+  DESKTOP_APP_DOWNLOAD_URL,
+  DESKTOP_APP_FILE_NAME,
+  SOURCE_ZIP_DOWNLOAD_URL,
+  SOURCE_ZIP_FILE_NAME,
+} from "@/lib/downloads";
 import { useLanguage } from "@/lib/i18n";
 import { fetchOllamaModels, type OllamaModelInfo } from "@/lib/llm";
 import { checkPcBridge, downloadPcBridgeScript } from "@/lib/pc-bridge";
@@ -174,13 +180,20 @@ function SetupPage() {
           </p>
           <div className="flex flex-wrap items-center gap-2">
             <Button asChild size="sm" className="gap-1.5">
-              <a href="/downloads/nodus-lokal.zip" download="nodus-lokal.zip">
+              <a href={DESKTOP_APP_DOWNLOAD_URL} download={DESKTOP_APP_FILE_NAME}>
+                <DownloadIcon className="size-4" />
+                {t.setup.desktopBtn}
+              </a>
+            </Button>
+            <Button asChild size="sm" variant="outline" className="gap-1.5">
+              <a href={SOURCE_ZIP_DOWNLOAD_URL} download={SOURCE_ZIP_FILE_NAME}>
                 <DownloadIcon className="size-4" />
                 {t.setup.downloadZipBtn}
               </a>
             </Button>
             <span className="text-xs text-muted-foreground">{t.setup.zipIncludes}</span>
           </div>
+          <p className="text-xs text-muted-foreground">{t.setup.desktopNote}</p>
           <Tabs defaultValue="win-local">
             <TabsList>
               <TabsTrigger value="win-local">Windows</TabsTrigger>
