@@ -9,3 +9,5 @@
 - [x] Startseite mit 100-%-Anonymitätsfokus („Alles anonym, außer bei Cloud-Modellen“)
 - [x] In-Browser-Download der kompletten Nodus-App (`public/downloads/nodus-lokal.zip`) inkl. Startskripten & LIESMICH.txt
 - [x] Erweiterte Schritt-für-Schritt-Einrichtungshilfe auf `/setup` für alle Nutzer
+- [x] Sprachumschaltung Deutsch / Englisch (DE / EN) auf allen Seiten
+- [x] Windows-Desktop-App (`Nodus.exe`) ohne PowerShell bauen und Einrichtung anpassen

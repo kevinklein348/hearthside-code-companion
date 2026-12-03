@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { createId, ensureInitialThread, notifyDataChanged } from "@/lib/db";
+import { useLanguage } from "@/lib/i18n";
 import { fetchOllamaModels, type OllamaModelInfo } from "@/lib/llm";
 import { checkPcBridge, downloadPcBridgeScript } from "@/lib/pc-bridge";
 import { DEFAULT_SETTINGS, loadSettings, saveSettings, type AgentSettings } from "@/lib/settings";
@@ -46,9 +47,10 @@ export const Route = createFileRoute("/setup")({
 });
 
 function CopyCommand({ command }: { command: string }) {
+  const { t } = useLanguage();
   const copy = () => {
     void navigator.clipboard.writeText(command);
-    toast.success("Befehl kopiert.");
+    toast.success(t.setup.toastCopied);
   };
   return (
     <div className="flex items-center justify-between gap-2 rounded-md border border-border bg-background px-3 py-2 font-mono text-xs">
@@ -58,7 +60,7 @@ function CopyCommand({ command }: { command: string }) {
         variant="ghost"
         size="icon-sm"
         onClick={copy}
-        aria-label="Befehl kopieren"
+        aria-label={t.setup.copyCommandLabel}
       >
         <CopyIcon className="size-3.5" />
       </Button>
@@ -68,6 +70,7 @@ function CopyCommand({ command }: { command: string }) {
 
 function SetupPage() {
   const navigate = useNavigate();
+  const { t } = useLanguage();
   const [settings, setSettings] = useState<AgentSettings>(DEFAULT_SETTINGS);
   const [testing, setTesting] = useState(false);
   const [connected, setConnected] = useState<boolean | null>(null);
@@ -86,7 +89,7 @@ function SetupPage() {
   }, []);
 
   const openChat = async () => {
-    const thread = await ensureInitialThread();
+    const thread = await ensureInitialThread(t.nav.newChat);
     notifyDataChanged();
     await navigate({ to: "/chat/$threadId", params: { threadId: thread.id } });
   };
@@ -99,13 +102,11 @@ function SetupPage() {
       setModels(list);
       setConnected(true);
       saveSettings(settings);
-      toast.success(`Verbindung steht (${list.length} Modelle gefunden).`);
+      toast.success(t.setup.toastConnected(list.length));
     } catch (err) {
       setConnected(false);
       setErrorText(
-        err instanceof Error
-          ? err.message
-          : "Keine Antwort von Ollama. Prüfe, ob Ollama läuft und OLLAMA_ORIGINS gesetzt ist.",
+        err instanceof Error ? err.message : t.setup.toastNoOllama,
       );
     } finally {
       setTesting(false);
@@ -116,7 +117,7 @@ function SetupPage() {
     const next = { ...settings, provider: "ollama" as const, ollamaModel: modelName };
     setSettings(next);
     saveSettings(next);
-    toast.success(`Modell „${modelName}“ aktiviert.`);
+    toast.success(t.setup.toastModelActive(modelName));
   };
 
   const prepareAndDownloadBridge = () => {
@@ -128,7 +129,7 @@ function SetupPage() {
       saveSettings(next);
     }
     downloadPcBridgeScript(token);
-    toast.success("nodus-bridge.mjs mit deinem Token heruntergeladen.");
+    toast.success(t.setup.toastBridgeDownloaded);
   };
 
   const testBridge = async () => {
@@ -137,10 +138,10 @@ function SetupPage() {
       const next = { ...settings, pcBridgeEnabled: true };
       setSettings(next);
       saveSettings(next);
-      setBridgeMsg(`Verbunden mit ${res.platform ?? "PC"} im Ordner ${res.cwd ?? ""}`);
-      toast.success("PC-Brücke ist aktiv.");
+      setBridgeMsg(t.setup.bridgeConnectedMsg(res.platform ?? "PC", res.cwd ?? ""));
+      toast.success(t.setup.toastBridgeActive);
     } else {
-      setBridgeMsg(`Nicht erreichbar: ${res.error ?? "Läuft node nodus-bridge.mjs?"}`);
+      setBridgeMsg(t.setup.bridgeErrorMsg(res.error ?? t.setup.bridgeFallbackErr));
     }
   };
 
@@ -148,41 +149,37 @@ function SetupPage() {
     <div className="flex-1 overflow-y-auto px-4 py-6 sm:px-8">
       <div className="mx-auto max-w-3xl space-y-6">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Einrichtungshilfe</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Komplette Schritt-für-Schritt-Anleitung für alle Nodus-Nutzer: lokal &amp; 100 % anonym
-            auf dem eigenen PC oder optional mit einem eigenen Cloud-Modell.
-          </p>
+          <h1 className="text-2xl font-semibold tracking-tight">{t.setup.title}</h1>
+          <p className="mt-1 text-sm text-muted-foreground">{t.setup.subtitle}</p>
         </div>
 
         <div className="space-y-4 rounded-lg border border-primary/40 bg-card p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <LaptopIcon className="size-4 text-primary" />
-              <h2 className="font-medium text-base">
-                Empfohlen: Nodus direkt auf dem eigenen PC starten (100 % anonym)
-              </h2>
+              <h2 className="font-medium text-base">{t.setup.recommendedTitle}</h2>
             </div>
             <Badge variant="outline" className="border-status-ok/40 font-mono text-status-ok">
-              Kein Tunnel nötig
+              {t.setup.noTunnelBadge}
             </Badge>
           </div>
           <p className="text-sm text-muted-foreground">
-            Wenn Nodus über eine <code>https://</code>-Webseite geöffnet wird, blockieren moderne
-            Browser (Chrome, Edge, Opera GX) oft den Zugriff auf lokales{" "}
-            <code>http://localhost</code>. Wenn du Nodus direkt auf deinem PC startest, läuft alles
-            lokal auf <code>http://localhost:8080</code> und verbindet sich ohne Hürden mit Ollama.
+            {t.setup.recommendedDesc1}
+            <code>https://</code>
+            {t.setup.recommendedDesc2}
+            <code>http://localhost</code>
+            {t.setup.recommendedDesc3}
+            <code>http://localhost:8080</code>
+            {t.setup.recommendedDesc4}
           </p>
           <div className="flex flex-wrap items-center gap-2">
             <Button asChild size="sm" className="gap-1.5">
               <a href="/downloads/nodus-lokal.zip" download="nodus-lokal.zip">
                 <DownloadIcon className="size-4" />
-                Nodus herunterladen (nodus-lokal.zip)
+                {t.setup.downloadZipBtn}
               </a>
             </Button>
-            <span className="text-xs text-muted-foreground">
-              Enthält alle Dateien, Start-Skripte &amp; LIESMICH.txt
-            </span>
+            <span className="text-xs text-muted-foreground">{t.setup.zipIncludes}</span>
           </div>
           <Tabs defaultValue="win-local">
             <TabsList>
@@ -191,22 +188,47 @@ function SetupPage() {
             </TabsList>
             <TabsContent value="win-local" className="mt-2 space-y-2 text-xs text-muted-foreground">
               <p>
-                1. Einmalig <strong>Node.js (LTS)</strong> installieren – entweder über{" "}
-                <code>nodejs.org</code> oder per PowerShell:
+                {t.setup.winStep1Pre}
+                <strong>Node.js (LTS)</strong>
+                {t.setup.winStep1Post}
+                <a
+                  href="https://nodejs.org"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-primary underline underline-offset-2"
+                >
+                  nodejs.org
+                </a>
+                .
               </p>
-              <CopyCommand command="winget install OpenJS.NodeJS.LTS" />
               <p>
-                2. <code>nodus-lokal.zip</code> entpacken und per Doppelklick{" "}
-                <strong>START_WINDOWS.bat</strong> ausführen. Danach öffnet sich Nodus auf{" "}
+                {t.setup.winStep2Pre}
+                <code>nodus-lokal.zip</code>
+                {t.setup.winStep2Mid}
+                <strong>START_WINDOWS.bat</strong>
+                {t.setup.winStep2Post}
                 <code>http://localhost:8080</code>.
               </p>
             </TabsContent>
             <TabsContent value="mac-local" className="mt-2 space-y-2 text-xs text-muted-foreground">
               <p>
-                1. Einmalig <strong>Node.js (LTS)</strong> von <code>nodejs.org</code> installieren.
+                {t.setup.macStep1Pre}
+                <strong>Node.js (LTS)</strong>
+                {t.setup.macStep1Mid}
+                <a
+                  href="https://nodejs.org"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-primary underline underline-offset-2"
+                >
+                  nodejs.org
+                </a>
+                {t.setup.macStep1Post}
               </p>
               <p>
-                2. <code>nodus-lokal.zip</code> entpacken und im entpackten Ordner ausführen:
+                {t.setup.macStep2Pre}
+                <code>nodus-lokal.zip</code>
+                {t.setup.macStep2Post}
               </p>
               <CopyCommand command="chmod +x START_MAC_LINUX.command && ./START_MAC_LINUX.command" />
             </TabsContent>
@@ -216,20 +238,21 @@ function SetupPage() {
         <div className="space-y-4 rounded-lg border border-border bg-card p-5">
           <div className="flex items-center gap-2">
             <Badge className="font-mono">1</Badge>
-            <h2 className="font-medium text-base">Ollama installieren & Modell laden</h2>
+            <h2 className="font-medium text-base">{t.setup.step1Title}</h2>
           </div>
           <p className="text-sm text-muted-foreground">
-            Lade Ollama unter <code className="text-foreground">ollama.com</code> herunter. Für eine
-            Grafikkarte mit 8–12 GB VRAM (z. B. RTX 3060) + 16 GB RAM empfehlen wir ein starkes
-            7B–14B-Modell mit Werkzeug-Unterstützung:
+            {t.setup.step1DescPre}
+            <code className="text-foreground">ollama.com</code>
+            {t.setup.step1DescPost}
           </p>
           <div className="space-y-2">
             <CopyCommand command="ollama pull qwen2.5-coder:7b" />
             <CopyCommand command="ollama pull qwen2.5-coder:14b" />
           </div>
           <p className="text-xs text-muted-foreground">
-            Für ältere PCs oder Laptops ohne große Grafikkarte eignet sich alternativ{" "}
-            <code>ollama pull llama3.2:3b</code>. Optional für Bedeutungs-Suche in Dokumenten:{" "}
+            {t.setup.step1Note1}
+            <code>ollama pull llama3.2:3b</code>
+            {t.setup.step1Note2}
             <code>ollama pull nomic-embed-text</code>.
           </p>
         </div>
@@ -237,28 +260,26 @@ function SetupPage() {
         <div className="space-y-4 rounded-lg border border-border bg-card p-5">
           <div className="flex items-center gap-2">
             <Badge className="font-mono">2</Badge>
-            <h2 className="font-medium text-base">Browser-Zugriff freigeben (OLLAMA_ORIGINS)</h2>
+            <h2 className="font-medium text-base">{t.setup.step2Title}</h2>
           </div>
-          <p className="text-sm text-muted-foreground">
-            Damit dein Browser direkt mit Ollama sprechen darf, erlaube einmalig den Zugriff und
-            starte Ollama danach neu:
-          </p>
+          <p className="text-sm text-muted-foreground">{t.setup.step2Desc}</p>
           <Tabs defaultValue="windows">
             <TabsList>
-              <TabsTrigger value="windows">Windows (PowerShell)</TabsTrigger>
-              <TabsTrigger value="mac">macOS</TabsTrigger>
-              <TabsTrigger value="linux">Linux / Cloud-Server</TabsTrigger>
+              <TabsTrigger value="windows">{t.setup.tabWindows}</TabsTrigger>
+              <TabsTrigger value="mac">{t.setup.tabMac}</TabsTrigger>
+              <TabsTrigger value="linux">{t.setup.tabLinux}</TabsTrigger>
             </TabsList>
             <TabsContent value="windows" className="mt-2 space-y-2">
               <CopyCommand command='setx OLLAMA_ORIGINS "*"' />
               <p className="text-xs text-muted-foreground">
-                Danach unten rechts in der Windows-Taskleiste per Rechtsklick auf das Lama-Symbol →{" "}
-                <strong>Quit Ollama</strong> wählen und Ollama über das Startmenü neu öffnen.
+                {t.setup.winRestartPre}
+                <strong>Quit Ollama</strong>
+                {t.setup.winRestartPost}
               </p>
             </TabsContent>
             <TabsContent value="mac" className="mt-2 space-y-2">
               <CopyCommand command='launchctl setenv OLLAMA_ORIGINS "*"' />
-              <p className="text-xs text-muted-foreground">Danach die Ollama-App neu starten.</p>
+              <p className="text-xs text-muted-foreground">{t.setup.macRestart}</p>
             </TabsContent>
             <TabsContent value="linux" className="mt-2 space-y-2">
               <CopyCommand command='OLLAMA_ORIGINS="*" OLLAMA_HOST=0.0.0.0:11434 ollama serve' />
@@ -269,7 +290,7 @@ function SetupPage() {
         <div className="space-y-4 rounded-lg border border-border bg-card p-5">
           <div className="flex items-center gap-2">
             <Badge className="font-mono">3</Badge>
-            <h2 className="font-medium text-base">Verbindung testen</h2>
+            <h2 className="font-medium text-base">{t.setup.step3Title}</h2>
           </div>
           <div className="flex flex-col gap-2 sm:flex-row">
             <Input
@@ -280,7 +301,7 @@ function SetupPage() {
             />
             <Button onClick={() => void runTest()} disabled={testing} className="gap-1.5 shrink-0">
               <PlugZapIcon className="size-4" />
-              {testing ? "Prüfe…" : "Verbindung testen"}
+              {testing ? t.setup.testingBtn : t.setup.testBtn}
             </Button>
           </div>
 
@@ -288,13 +309,19 @@ function SetupPage() {
             <div className="flex items-start gap-2 rounded-md border border-status-warn/40 bg-status-warn/10 p-3.5 text-xs text-foreground">
               <AlertTriangleIcon className="mt-0.5 size-4 shrink-0 text-status-warn" />
               <div className="space-y-1">
-                <p className="font-medium">Hinweis zu HTTPS-Browser-Sperren</p>
+                <p className="font-medium">{t.setup.httpsWarnTitle}</p>
                 <p className="text-muted-foreground">
-                  Du öffnest Nodus gerade über eine <code>https://</code>-Adresse. Viele Browser
-                  blockieren von dort Anfragen an <code>http://localhost:11434</code>. Lösung: Lade
-                  oben <strong>nodus-lokal.zip</strong> herunter und starte Nodus lokal auf{" "}
-                  <code>http://localhost:8080</code> – oder trage hier eine <code>https://</code>
-                  -Tunnel-Adresse ein.
+                  {t.setup.httpsWarn1}
+                  <code>https://</code>
+                  {t.setup.httpsWarn2}
+                  <code>http://localhost:11434</code>
+                  {t.setup.httpsWarn3}
+                  <strong>nodus-lokal.zip</strong>
+                  {t.setup.httpsWarn4}
+                  <code>http://localhost:8080</code>
+                  {t.setup.httpsWarn5}
+                  <code>https://</code>
+                  {t.setup.httpsWarn6}
                 </p>
               </div>
             </div>
@@ -304,7 +331,7 @@ function SetupPage() {
             <div className="space-y-3 rounded-md border border-status-ok/40 bg-background p-3.5">
               <div className="flex items-center gap-2 text-sm text-status-ok">
                 <CheckCircle2Icon className="size-4" />
-                <span>Ollama ist verbunden! Wähle dein Modell:</span>
+                <span>{t.setup.connectedTitle}</span>
               </div>
               <div className="flex flex-wrap gap-2">
                 {models.map((m) => (
@@ -321,7 +348,7 @@ function SetupPage() {
               </div>
               <div>
                 <Button size="sm" onClick={() => void openChat()}>
-                  Direkt zum Chat
+                  {t.setup.goToChatBtn}
                 </Button>
               </div>
             </div>
@@ -338,26 +365,19 @@ function SetupPage() {
         <div className="space-y-3 rounded-lg border border-border bg-card p-5">
           <div className="flex items-center gap-2">
             <CloudIcon className="size-4 text-primary" />
-            <h2 className="font-medium text-base">
-              Alternative: Cloud-Modelle nutzen (nur wenn gewünscht)
-            </h2>
+            <h2 className="font-medium text-base">{t.setup.cloudTitle}</h2>
           </div>
-          <p className="text-sm text-muted-foreground">
-            Wenn dein PC kein lokales Modell ausführen kann, kannst du in den Einstellungen einen
-            OpenAI-kompatiblen Anbieter (z. B. Groq, OpenRouter, OpenAI oder deinen eigenen
-            Cloud-GPU-Server) verbinden.
-          </p>
+          <p className="text-sm text-muted-foreground">{t.setup.cloudDesc}</p>
           <div className="flex items-start gap-2 rounded-md border border-border bg-background p-3 text-xs text-muted-foreground">
             <ShieldCheckIcon className="mt-0.5 size-4 shrink-0 text-status-ok" />
             <span>
-              <strong>Datenschutz-Hinweis:</strong> Solange du lokal mit Ollama arbeitest, bleibt
-              alles zu 100 % anonym auf deinem Gerät. Erst mit einem Cloud-Anbieter werden deine
-              Chat-Texte an diesen jeweiligen Anbieter übertragen.
+              <strong>{t.setup.cloudPrivacyLabel}</strong>
+              {t.setup.cloudPrivacyDesc}
             </span>
           </div>
           <div>
             <Button asChild variant="outline" size="sm">
-              <Link to="/settings">Zu den Modell-Einstellungen</Link>
+              <Link to="/settings">{t.setup.toModelSettingsBtn}</Link>
             </Button>
           </div>
         </div>
@@ -365,15 +385,12 @@ function SetupPage() {
         <div className="space-y-4 rounded-lg border border-border bg-card p-5">
           <div className="flex items-center gap-2">
             <TerminalIcon className="size-4 text-primary" />
-            <h2 className="font-medium text-base">
-              Optional: Autonom auf deinem PC arbeiten (PC-Brücke)
-            </h2>
+            <h2 className="font-medium text-base">{t.setup.bridgeTitle}</h2>
           </div>
           <p className="text-sm text-muted-foreground">
-            Browser dürfen aus Sicherheitsgründen keine Programme oder Dateien auf deinem PC direkt
-            steuern. Mit diesem kleinen, offenen Node.js-Helfer (läuft nur auf{" "}
-            <code>127.0.0.1</code> mit deinem Passwort) kann Nodus in deinem Projektordner Dateien
-            bearbeiten, Befehle starten und Programme aufrufen.
+            {t.setup.bridgeDescPre}
+            <code>127.0.0.1</code>
+            {t.setup.bridgeDescPost}
           </p>
           <div className="flex flex-wrap gap-2">
             <Button
@@ -383,10 +400,10 @@ function SetupPage() {
               onClick={prepareAndDownloadBridge}
             >
               <DownloadIcon className="size-4" />
-              nodus-bridge.mjs herunterladen
+              {t.setup.downloadBridgeBtn}
             </Button>
             <Button variant="outline" size="sm" onClick={() => void testBridge()}>
-              PC-Brücke testen
+              {t.setup.testBridgeBtn}
             </Button>
           </div>
           <CopyCommand command="node nodus-bridge.mjs" />

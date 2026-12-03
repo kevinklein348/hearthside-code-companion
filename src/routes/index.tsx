@@ -13,6 +13,7 @@ import { useState } from "react";
 import { NodusLogo } from "@/components/NodusLogo";
 import { Button } from "@/components/ui/button";
 import { ensureInitialThread, notifyDataChanged } from "@/lib/db";
+import { useLanguage } from "@/lib/i18n";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -38,12 +39,13 @@ export const Route = createFileRoute("/")({
 
 function Index() {
   const navigate = useNavigate();
+  const { t } = useLanguage();
   const [openingChat, setOpeningChat] = useState(false);
 
   const handleOpenChat = async () => {
     setOpeningChat(true);
     try {
-      const thread = await ensureInitialThread();
+      const thread = await ensureInitialThread(t.nav.newChat);
       notifyDataChanged();
       await navigate({ to: "/chat/$threadId", params: { threadId: thread.id } });
     } finally {
@@ -57,22 +59,18 @@ function Index() {
         <section className="space-y-5">
           <div className="inline-flex items-center gap-2 rounded-full border border-status-ok/35 bg-status-ok/10 px-3 py-1 font-mono text-xs text-status-ok">
             <ShieldCheckIcon className="size-3.5" />
-            <span>100 % ANONYM &amp; LOKAL</span>
+            <span>{t.home.badge}</span>
           </div>
 
           <div className="flex items-start gap-4">
             <NodusLogo className="mt-1 hidden size-12 shrink-0 sm:block" />
             <div className="space-y-3">
               <h1 className="text-3xl font-bold tracking-tight sm:text-5xl">
-                Dein KI-Agent. Vollständig anonym auf deinem eigenen Gerät.
+                {t.home.headline}
               </h1>
               <p className="max-w-2xl text-base leading-relaxed text-muted-foreground">
-                Nodus läuft ohne Konto, ohne Tracking und ohne fremde Server. Alle Chats,
-                Erinnerungen, Dokumente und Fähigkeiten bleiben ausschließlich lokal auf deinem
-                Gerät –{" "}
-                <strong className="text-foreground">
-                  alles ist zu 100 % anonym, außer du verbindest bewusst ein externes Cloud-Modell.
-                </strong>
+                {t.home.introPrefix}
+                <strong className="text-foreground">{t.home.introStrong}</strong>
               </p>
             </div>
           </div>
@@ -81,7 +79,7 @@ function Index() {
             <Button asChild size="lg" className="gap-2">
               <a href="/downloads/nodus-lokal.zip" download="nodus-lokal.zip">
                 <DownloadIcon className="size-4" />
-                Nodus für PC herunterladen (.zip)
+                {t.home.downloadBtn}
               </a>
             </Button>
             <Button
@@ -92,34 +90,30 @@ function Index() {
               onClick={() => void handleOpenChat()}
             >
               <MessageSquareIcon className="size-4" />
-              {openingChat ? "Öffne Chat…" : "Direkt zum Chat"}
+              {openingChat ? t.home.openingChatBtn : t.home.openChatBtn}
             </Button>
             <Button asChild size="lg" variant="outline" className="gap-2">
               <Link to="/setup">
                 <WrenchIcon className="size-4" />
-                Einrichtung ansehen
+                {t.home.setupBtn}
               </Link>
             </Button>
           </div>
         </section>
 
-        <section className="grid gap-4 md:grid-cols-2" aria-label="Datenschutz und Modi">
+        <section className="grid gap-4 md:grid-cols-2" aria-label={t.home.privacyAriaLabel}>
           <div className="space-y-3 rounded-lg border border-status-ok/35 bg-card p-5">
             <div className="flex items-center gap-2 text-status-ok">
               <LockIcon className="size-4" />
               <h2 className="font-semibold text-base text-foreground">
-                Standard: 100 % Anonym (Lokal mit Ollama)
+                {t.home.localTitle}
               </h2>
             </div>
-            <p className="text-sm leading-relaxed text-muted-foreground">
-              Wenn du Nodus lokal auf deinem PC mit Ollama nutzt, verlässt keine einzige Nachricht
-              dein Gerät. Es gibt keine Anmeldung, keine Analyse-Tracker, keine Cloud-Datenbank und
-              keine laufenden Kosten.
-            </p>
+            <p className="text-sm leading-relaxed text-muted-foreground">{t.home.localDesc}</p>
             <ul className="space-y-1.5 text-xs text-muted-foreground">
-              <li>• Chats, Gedächtnis &amp; Dokumente liegen nur in deinem Browser-Speicher</li>
-              <li>• KI-Berechnung läuft direkt auf deiner eigenen Grafikkarte/CPU</li>
-              <li>• Funktioniert sogar komplett ohne Internetverbindung</li>
+              {t.home.localBullets.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
             </ul>
           </div>
 
@@ -127,18 +121,14 @@ function Index() {
             <div className="flex items-center gap-2 text-primary">
               <CloudIcon className="size-4" />
               <h2 className="font-semibold text-base text-foreground">
-                Ausnahme: Eigene Cloud-Modelle (optional)
+                {t.home.cloudTitle}
               </h2>
             </div>
-            <p className="text-sm leading-relaxed text-muted-foreground">
-              Nur wenn du selbst in den Einstellungen einen externen Anbieter (z. B. Groq,
-              OpenRouter, OpenAI oder deinen gemieteten GPU-Server) hinterlegst, werden deine
-              Chat-Eingaben an diesen Anbieter gesendet.
-            </p>
+            <p className="text-sm leading-relaxed text-muted-foreground">{t.home.cloudDesc}</p>
             <ul className="space-y-1.5 text-xs text-muted-foreground">
-              <li>• Standardmäßig deaktiviert – du entscheidest selbst</li>
-              <li>• Dein API-Schlüssel bleibt ausschließlich lokal auf deinem Gerät</li>
-              <li>• Unten links siehst du jederzeit live: „Lokal“ oder „API“</li>
+              {t.home.cloudBullets.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
             </ul>
           </div>
         </section>
@@ -147,16 +137,15 @@ function Index() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-xl font-semibold tracking-tight">
-                So startest du Nodus in 3 Schritten auf deinem PC
+                {t.home.stepsTitle}
               </h2>
               <p className="mt-1 text-sm text-muted-foreground">
-                Lokal gestartet verbindet sich Nodus direkt mit Ollama – ganz ohne Browser-Sperren
-                oder Tunnel.
+                {t.home.stepsSubtitle}
               </p>
             </div>
             <Button asChild variant="ghost" size="sm" className="gap-1.5 text-primary">
               <Link to="/setup">
-                Vollständige Anleitung
+                {t.home.fullGuideBtn}
                 <ArrowRightIcon className="size-4" />
               </Link>
             </Button>
@@ -164,27 +153,31 @@ function Index() {
 
           <div className="grid gap-4 sm:grid-cols-3">
             <div className="space-y-1.5 rounded-lg border border-border bg-card p-4">
-              <span className="font-mono text-xs text-primary">SCHRITT 01</span>
-              <h3 className="font-medium text-sm">Herunterladen &amp; entpacken</h3>
+              <span className="font-mono text-xs text-primary">{t.home.step1Tag}</span>
+              <h3 className="font-medium text-sm">{t.home.step1Title}</h3>
               <p className="text-xs leading-relaxed text-muted-foreground">
-                Lade oben <code>nodus-lokal.zip</code> herunter und entpacke den Ordner z. B. auf
-                deinem Desktop.
+                {t.home.step1DescPre}
+                <code>nodus-lokal.zip</code>
+                {t.home.step1DescPost}
               </p>
             </div>
             <div className="space-y-1.5 rounded-lg border border-border bg-card p-4">
-              <span className="font-mono text-xs text-primary">SCHRITT 02</span>
-              <h3 className="font-medium text-sm">Start-Datei ausführen</h3>
+              <span className="font-mono text-xs text-primary">{t.home.step2Tag}</span>
+              <h3 className="font-medium text-sm">{t.home.step2Title}</h3>
               <p className="text-xs leading-relaxed text-muted-foreground">
-                Starte <code>START_WINDOWS.bat</code> (oder <code>START_MAC_LINUX.command</code>).
-                Nodus öffnet sich auf <code>http://localhost:8080</code>.
+                {t.home.step2Desc1}
+                <code>START_WINDOWS.bat</code>
+                {t.home.step2Desc2}
+                <code>START_MAC_LINUX.command</code>
+                {t.home.step2Desc3}
+                <code>http://localhost:8080</code>.
               </p>
             </div>
             <div className="space-y-1.5 rounded-lg border border-border bg-card p-4">
-              <span className="font-mono text-xs text-primary">SCHRITT 03</span>
-              <h3 className="font-medium text-sm">Ollama verbinden &amp; loslegen</h3>
+              <span className="font-mono text-xs text-primary">{t.home.step3Tag}</span>
+              <h3 className="font-medium text-sm">{t.home.step3Title}</h3>
               <p className="text-xs leading-relaxed text-muted-foreground">
-                Prüfe unter „Einrichtung“ dein lokales Ollama-Modell und nutze Nodus komplett anonym
-                und unbegrenzt.
+                {t.home.step3Desc}
               </p>
             </div>
           </div>

@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { createId, getDb, notifyDataChanged, type SkillRecord } from "@/lib/db";
+import { useLanguage } from "@/lib/i18n";
 import { runSandboxedCode } from "@/lib/sandbox";
 
 export const Route = createFileRoute("/skills")({
@@ -33,6 +34,7 @@ export const Route = createFileRoute("/skills")({
 });
 
 function SkillsPage() {
+  const { t } = useLanguage();
   const [skills, setSkills] = useState<SkillRecord[]>([]);
   const [creating, setCreating] = useState(false);
   const [name, setName] = useState("");
@@ -63,7 +65,7 @@ function SkillsPage() {
   const handleDelete = async (id: string) => {
     await getDb().skills.delete(id);
     notifyDataChanged();
-    toast.success("Fähigkeit gelöscht.");
+    toast.success(t.skills.toastDeleted);
   };
 
   const handleTest = async (skill: SkillRecord) => {
@@ -72,7 +74,7 @@ function SkillsPage() {
       ...prev,
       [skill.id]: res.ok
         ? `OK (${res.durationMs} ms): ${JSON.stringify(res.result ?? res.logs)}`
-        : `Fehler: ${res.error ?? "Unbekannt"}`,
+        : `${t.skills.errorPrefix}: ${res.error ?? t.skills.unknownError}`,
     }));
   };
 
@@ -82,12 +84,12 @@ function SkillsPage() {
       .toLowerCase()
       .replace(/[^a-z0-9_]+/g, "_");
     if (!cleanName || !description.trim() || !code.trim()) {
-      toast.error("Name, Beschreibung und Code ausfüllen.");
+      toast.error(t.skills.toastMissingFields);
       return;
     }
     const test = await runSandboxedCode(code, {}, 3000);
     if (!test.ok) {
-      toast.error(`Sandbox-Test fehlgeschlagen: ${test.error}`);
+      toast.error(t.skills.toastSandboxFailed(test.error ?? t.skills.unknownError));
       return;
     }
     const now = Date.now();
@@ -105,7 +107,7 @@ function SkillsPage() {
     setDescription("");
     setCreating(false);
     notifyDataChanged();
-    toast.success(`Fähigkeit „${cleanName}“ getestet und gespeichert.`);
+    toast.success(t.skills.toastCreated(cleanName));
   };
 
   return (
@@ -113,15 +115,12 @@ function SkillsPage() {
       <div className="mx-auto max-w-3xl space-y-6">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h1 className="text-2xl font-semibold tracking-tight">Selbstgelernte Fähigkeiten</h1>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Werkzeuge, die Nodus selbst programmiert hat – laufen abgeschottet im Browser-Worker
-              mit 3s-Zeitlimit.
-            </p>
+            <h1 className="text-2xl font-semibold tracking-tight">{t.skills.title}</h1>
+            <p className="mt-1 text-sm text-muted-foreground">{t.skills.subtitle}</p>
           </div>
           <Button onClick={() => setCreating((v) => !v)} className="gap-1.5 shrink-0">
             <PlusIcon className="size-4" />
-            {creating ? "Abbrechen" : "Eigene anlegen"}
+            {creating ? t.skills.cancelBtn : t.skills.createBtn}
           </Button>
         </div>
 
@@ -131,12 +130,12 @@ function SkillsPage() {
               <Input
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="Name, z. B. waehrung_umrechnen"
+                placeholder={t.skills.namePlaceholder}
               />
               <Input
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                placeholder="Kurzbeschreibung für das Modell"
+                placeholder={t.skills.descPlaceholder}
               />
             </div>
             <Textarea
@@ -144,10 +143,10 @@ function SkillsPage() {
               onChange={(e) => setCode(e.target.value)}
               rows={5}
               className="font-mono text-xs"
-              placeholder="JavaScript-Code mit Zugriff auf args und return …"
+              placeholder={t.skills.codePlaceholder}
             />
             <div className="flex justify-end">
-              <Button onClick={() => void handleCreate()}>Testen & speichern</Button>
+              <Button onClick={() => void handleCreate()}>{t.skills.testAndSaveBtn}</Button>
             </div>
           </div>
         )}
@@ -155,8 +154,7 @@ function SkillsPage() {
         <div className="space-y-3">
           {skills.length === 0 ? (
             <div className="rounded-lg border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
-              Noch keine gelernten Fähigkeiten. Schreib im Chat z. B.: „Bring dir eine Fähigkeit
-              bei, die Roblox-Studs in Meter umrechnet.“
+              {t.skills.empty}
             </div>
           ) : (
             skills.map((skill) => (
@@ -170,7 +168,7 @@ function SkillsPage() {
                         variant={skill.enabled ? "default" : "secondary"}
                         className="text-[11px]"
                       >
-                        {skill.enabled ? "Aktiv" : "Aus"}
+                        {skill.enabled ? t.skills.activeBadge : t.skills.offBadge}
                       </Badge>
                     </div>
                     <p className="text-sm text-muted-foreground">{skill.description}</p>
@@ -178,7 +176,7 @@ function SkillsPage() {
                   <div className="flex items-center gap-2">
                     <Switch
                       checked={skill.enabled}
-                      aria-label={`${skill.name} umschalten`}
+                      aria-label={t.skills.toggleLabel(skill.name)}
                       onCheckedChange={(checked) => void handleToggle(skill, checked)}
                     />
                     <Button
@@ -188,12 +186,12 @@ function SkillsPage() {
                       onClick={() => void handleTest(skill)}
                     >
                       <PlayIcon className="size-3.5" />
-                      Test
+                      {t.skills.testBtn}
                     </Button>
                     <Button
                       size="icon-sm"
                       variant="ghost"
-                      aria-label={`${skill.name} löschen`}
+                      aria-label={t.skills.deleteLabel(skill.name)}
                       onClick={() => void handleDelete(skill.id)}
                       className="text-muted-foreground hover:text-destructive"
                     >

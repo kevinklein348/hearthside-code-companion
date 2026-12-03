@@ -3,6 +3,7 @@ import {
   BrainIcon,
   CpuIcon,
   FileTextIcon,
+  GlobeIcon,
   HomeIcon,
   MenuIcon,
   MessageSquareIcon,
@@ -26,6 +27,7 @@ import {
   notifyDataChanged,
   type ThreadRecord,
 } from "@/lib/db";
+import { useLanguage } from "@/lib/i18n";
 import { fetchOllamaModels } from "@/lib/llm";
 import {
   DEFAULT_SETTINGS,
@@ -35,22 +37,23 @@ import {
 } from "@/lib/settings";
 import { cn } from "@/lib/utils";
 
-const NAV_ITEMS = [
-  { to: "/" as const, label: "Startseite", icon: HomeIcon },
-  { to: "/memory" as const, label: "Gedächtnis", icon: BrainIcon },
-  { to: "/documents" as const, label: "Dokumente", icon: FileTextIcon },
-  { to: "/skills" as const, label: "Fähigkeiten", icon: CpuIcon },
-  { to: "/settings" as const, label: "Einstellungen", icon: SettingsIcon },
-  { to: "/setup" as const, label: "Einrichtung", icon: WrenchIcon },
-];
-
 export function AppShell({ children }: { children: ReactNode }) {
   const location = useLocation();
   const navigate = useNavigate();
+  const { language, setLanguage, t } = useLanguage();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [threads, setThreads] = useState<ThreadRecord[]>([]);
   const [settings, setSettings] = useState<AgentSettings>(DEFAULT_SETTINGS);
   const [ollamaOnline, setOllamaOnline] = useState<boolean | null>(null);
+
+  const navItems = [
+    { to: "/" as const, label: t.nav.home, icon: HomeIcon },
+    { to: "/memory" as const, label: t.nav.memory, icon: BrainIcon },
+    { to: "/documents" as const, label: t.nav.documents, icon: FileTextIcon },
+    { to: "/skills" as const, label: t.nav.skills, icon: CpuIcon },
+    { to: "/settings" as const, label: t.nav.settings, icon: SettingsIcon },
+    { to: "/setup" as const, label: t.nav.setup, icon: WrenchIcon },
+  ];
 
   const refreshThreads = useCallback(async () => {
     if (typeof window === "undefined") return;
@@ -97,7 +100,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, [refreshThreads, checkConnection]);
 
   const handleNewChat = async () => {
-    const created = await createNewThread();
+    const created = await createNewThread(t.nav.newChat);
     notifyDataChanged();
     setMobileOpen(false);
     await navigate({ to: "/chat/$threadId", params: { threadId: created.id } });
@@ -106,15 +109,50 @@ export function AppShell({ children }: { children: ReactNode }) {
   const handleDeleteThread = async (threadId: string) => {
     await deleteThreadCascade(threadId);
     notifyDataChanged();
-    toast.success("Chat gelöscht.");
+    toast.success(t.nav.chatDeleted);
     if (location.pathname === `/chat/${threadId}`) {
-      const next = await ensureInitialThread();
+      const next = await ensureInitialThread(t.nav.newChat);
       notifyDataChanged();
       await navigate({ to: "/chat/$threadId", params: { threadId: next.id } });
     }
   };
 
   const activeModel = getActiveModelName(settings);
+
+  const languageToggle = (
+    <div
+      className="inline-flex items-center rounded-md border border-sidebar-border bg-background/60 p-0.5 text-[11px] font-mono"
+      role="group"
+      aria-label={t.nav.languageLabel}
+    >
+      <button
+        type="button"
+        onClick={() => setLanguage("de")}
+        aria-pressed={language === "de"}
+        className={cn(
+          "rounded px-1.5 py-0.5 transition-colors cursor-pointer",
+          language === "de"
+            ? "bg-primary text-primary-foreground font-medium"
+            : "text-muted-foreground hover:text-foreground",
+        )}
+      >
+        DE
+      </button>
+      <button
+        type="button"
+        onClick={() => setLanguage("en")}
+        aria-pressed={language === "en"}
+        className={cn(
+          "rounded px-1.5 py-0.5 transition-colors cursor-pointer",
+          language === "en"
+            ? "bg-primary text-primary-foreground font-medium"
+            : "text-muted-foreground hover:text-foreground",
+        )}
+      >
+        EN
+      </button>
+    </div>
+  );
 
   const sidebarBody = (
     <div className="flex h-full flex-col bg-sidebar text-sidebar-foreground">
@@ -127,15 +165,15 @@ export function AppShell({ children }: { children: ReactNode }) {
           <NodusLogo className="size-7" />
           <div className="leading-tight">
             <div className="font-semibold tracking-tight text-sm">Nodus</div>
-            <div className="font-mono text-[11px] text-muted-foreground">Lokaler Agent</div>
+            <div className="font-mono text-[11px] text-muted-foreground">{t.nav.subtitle}</div>
           </div>
         </Link>
         <Button
           size="icon-sm"
           variant="ghost"
           onClick={handleNewChat}
-          title="Neuer Chat"
-          aria-label="Neuer Chat"
+          title={t.nav.newChat}
+          aria-label={t.nav.newChat}
         >
           <PlusIcon className="size-4" />
         </Button>
@@ -144,18 +182,18 @@ export function AppShell({ children }: { children: ReactNode }) {
       <div className="px-3 pt-3">
         <Button className="w-full justify-start gap-2" size="sm" onClick={handleNewChat}>
           <PlusIcon className="size-4" />
-          Neuer Chat
+          {t.nav.newChat}
         </Button>
       </div>
 
       <div className="px-4 pt-4 pb-1.5 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
-        Unterhaltungen
+        {t.nav.conversations}
       </div>
 
       <ScrollArea className="flex-1 px-2">
         <div className="space-y-0.5 pb-3">
           {threads.length === 0 ? (
-            <p className="px-2 py-2 text-xs text-muted-foreground">Noch keine Chats.</p>
+            <p className="px-2 py-2 text-xs text-muted-foreground">{t.nav.noChats}</p>
           ) : (
             threads.map((thread) => {
               const isActive = location.pathname === `/chat/${thread.id}`;
@@ -182,7 +220,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                     type="button"
                     variant="ghost"
                     size="icon-sm"
-                    aria-label={`Chat ${thread.title} löschen`}
+                    aria-label={t.nav.deleteChatLabel(thread.title)}
                     onClick={() => void handleDeleteThread(thread.id)}
                     className="size-6 shrink-0 opacity-60 hover:text-destructive hover:opacity-100 md:opacity-0 md:group-hover:opacity-100"
                   >
@@ -195,8 +233,8 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       </ScrollArea>
 
-      <nav className="border-t border-sidebar-border p-2 space-y-0.5" aria-label="Bereiche">
-        {NAV_ITEMS.map((item) => {
+      <nav className="border-t border-sidebar-border p-2 space-y-0.5" aria-label={t.nav.areasLabel}>
+        {navItems.map((item) => {
           const Icon = item.icon;
           const active = location.pathname === item.to;
           return (
@@ -217,6 +255,14 @@ export function AppShell({ children }: { children: ReactNode }) {
           );
         })}
       </nav>
+
+      <div className="flex items-center justify-between border-t border-sidebar-border px-3.5 py-2">
+        <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+          <GlobeIcon className="size-3.5" />
+          <span>{language === "de" ? "Deutsch" : "English"}</span>
+        </span>
+        {languageToggle}
+      </div>
 
       <Link
         to="/setup"
@@ -239,7 +285,11 @@ export function AppShell({ children }: { children: ReactNode }) {
           </span>
         </div>
         <span className="shrink-0 text-[11px] text-muted-foreground">
-          {settings.provider === "ollama" ? (ollamaOnline === true ? "Lokal" : "Offline") : "API"}
+          {settings.provider === "ollama"
+            ? ollamaOnline === true
+              ? t.nav.statusLocal
+              : t.nav.statusOffline
+            : t.nav.statusApi}
         </span>
       </Link>
     </div>
@@ -254,7 +304,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
         <SheetContent side="left" className="w-72 border-sidebar-border bg-sidebar p-0">
           <SheetHeader className="sr-only">
-            <SheetTitle>Navigation</SheetTitle>
+            <SheetTitle>{t.nav.navigationTitle}</SheetTitle>
           </SheetHeader>
           {sidebarBody}
         </SheetContent>
@@ -265,7 +315,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <Button
             variant="ghost"
             size="icon"
-            aria-label="Menü öffnen"
+            aria-label={t.nav.openMenu}
             onClick={() => setMobileOpen(true)}
           >
             <MenuIcon className="size-5" />
@@ -274,9 +324,12 @@ export function AppShell({ children }: { children: ReactNode }) {
             <NodusLogo className="size-6" />
             <span className="font-semibold text-sm tracking-tight">Nodus</span>
           </Link>
-          <Button variant="ghost" size="icon" aria-label="Neuer Chat" onClick={handleNewChat}>
-            <PlusIcon className="size-5" />
-          </Button>
+          <div className="flex items-center gap-1">
+            {languageToggle}
+            <Button variant="ghost" size="icon" aria-label={t.nav.newChat} onClick={handleNewChat}>
+              <PlusIcon className="size-5" />
+            </Button>
+          </div>
         </header>
         <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">{children}</main>
       </div>

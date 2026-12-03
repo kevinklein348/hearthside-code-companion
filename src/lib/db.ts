@@ -144,7 +144,7 @@ export function createId(prefix = "id"): string {
 
 let initThreadPromise: Promise<ThreadRecord> | null = null;
 
-export function ensureInitialThread(): Promise<ThreadRecord> {
+export function ensureInitialThread(defaultTitle = "Neuer Chat"): Promise<ThreadRecord> {
   if (initThreadPromise) return initThreadPromise;
   initThreadPromise = (async () => {
     const db = getDb();
@@ -153,7 +153,7 @@ export function ensureInitialThread(): Promise<ThreadRecord> {
     const now = Date.now();
     const created: ThreadRecord = {
       id: createId("chat"),
-      title: "Neuer Chat",
+      title: defaultTitle,
       createdAt: now,
       updatedAt: now,
     };

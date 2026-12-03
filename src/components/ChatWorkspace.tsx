@@ -44,6 +44,7 @@ import {
   type MessageRecord,
   type WorkspaceFileRecord,
 } from "@/lib/db";
+import { useLanguage } from "@/lib/i18n";
 import { fetchOllamaModels } from "@/lib/llm";
 import {
   DEFAULT_SETTINGS,
@@ -52,39 +53,8 @@ import {
   type AgentSettings,
 } from "@/lib/settings";
 
-const TOOL_LABELS: Record<string, string> = {
-  calculate: "Rechner",
-  get_datetime: "Datum & Uhrzeit",
-  remember: "Fakt merken",
-  recall: "Gedächtnis abfragen",
-  forget: "Fakt vergessen",
-  search_documents: "Dokumente durchsuchen",
-  save_note: "Notiz speichern",
-  list_notes: "Notizen lesen",
-  add_task: "Aufgabe anlegen",
-  list_tasks: "Aufgaben lesen",
-  toggle_task: "Aufgabe abhaken",
-  fetch_webpage: "Webseite abrufen",
-  run_code: "Code ausführen (Sandbox)",
-  write_file: "Projektdatei schreiben",
-  list_files: "Projektdateien listen",
-  read_file: "Projektdatei lesen",
-  create_skill: "Neue Fähigkeit lernen",
-  run_skill: "Fähigkeit ausführen",
-  pc_run_command: "PC-Befehl ausführen",
-  pc_list_dir: "PC-Ordner lesen",
-  pc_read_file: "PC-Datei lesen",
-  pc_write_file: "PC-Datei schreiben",
-};
-
-const STARTER_PROMPTS = [
-  "Merk dir: Ich entwickle gern Roblox-Spiele in Lua und mag knappe Antworten.",
-  "Schreib ein Roblox-Münzsystem mit Server-Skript und UI als Projektdateien.",
-  "Bring dir eine neue Fähigkeit bei, die Euro in USD umrechnet, und teste sie.",
-  "Rechne (2450 * 1.19) / 12 und führe ein kleines JS-Testskript aus.",
-];
-
 export function ChatWorkspace({ threadId }: { threadId: string }) {
+  const { t } = useLanguage();
   const [messages, setMessages] = useState<MessageRecord[]>([]);
   const [draftAssistant, setDraftAssistant] = useState<MessageRecord | null>(null);
   const [files, setFiles] = useState<WorkspaceFileRecord[]>([]);
@@ -108,7 +78,12 @@ export function ChatWorkspace({ threadId }: { threadId: string }) {
     const existingThread = await db.threads.get(threadId);
     if (!existingThread) {
       const now = Date.now();
-      await db.threads.put({ id: threadId, title: "Neuer Chat", createdAt: now, updatedAt: now });
+      await db.threads.put({
+        id: threadId,
+        title: t.nav.newChat,
+        createdAt: now,
+        updatedAt: now,
+      });
       notifyDataChanged();
     }
     const [loadedMessages, loadedFiles] = await Promise.all([
@@ -117,7 +92,7 @@ export function ChatWorkspace({ threadId }: { threadId: string }) {
     ]);
     setMessages(loadedMessages);
     setFiles(loadedFiles);
-  }, [threadId]);
+  }, [threadId, t.nav.newChat]);
 
   useEffect(() => {
     const current = loadSettings();
@@ -205,7 +180,7 @@ export function ChatWorkspace({ threadId }: { threadId: string }) {
             id: createId("msg"),
             threadId,
             role: "assistant",
-            parts: [{ type: "text", text: `**Fehler:** ${errorText}` }],
+            parts: [{ type: "text", text: `**${t.chat.errorPrefix}:** ${errorText}` }],
             createdAt: Date.now(),
           };
           await db.messages.put(errMsg);
@@ -218,7 +193,7 @@ export function ChatWorkspace({ threadId }: { threadId: string }) {
         focusInput();
       }
     },
-    [messages, status, threadId, focusInput],
+    [messages, status, threadId, focusInput, t.chat.errorPrefix],
   );
 
   const handlePromptSubmit = (msg: PromptInputMessage) => {
@@ -242,7 +217,7 @@ export function ChatWorkspace({ threadId }: { threadId: string }) {
             {getActiveModelName(settings)}
           </span>
           <Badge variant="outline" className="hidden font-mono text-[11px] sm:inline-flex">
-            100 % lokal im Browser
+            {t.chat.localBadge}
           </Badge>
         </div>
         <div className="flex items-center gap-2">
@@ -254,7 +229,7 @@ export function ChatWorkspace({ threadId }: { threadId: string }) {
               className="gap-1.5"
             >
               <FolderCodeIcon className="size-3.5 text-primary" />
-              <span>{files.length} Dateien</span>
+              <span>{t.chat.filesCount(files.length)}</span>
             </Button>
           )}
           {ollamaReachable === false && (
@@ -266,8 +241,8 @@ export function ChatWorkspace({ threadId }: { threadId: string }) {
             >
               <Link to="/setup">
                 <PlugZapIcon className="size-3.5" />
-                <span className="hidden sm:inline">Ollama einrichten</span>
-                <span className="sm:hidden">Setup</span>
+                <span className="hidden sm:inline">{t.chat.setupOllama}</span>
+                <span className="sm:hidden">{t.chat.setupShort}</span>
               </Link>
             </Button>
           )}
@@ -280,27 +255,27 @@ export function ChatWorkspace({ threadId }: { threadId: string }) {
             <div className="flex flex-col items-center justify-center py-10 text-center sm:py-16">
               <NodusLogo className="size-12 mb-4" />
               <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
-                Nodus steht bereit
+                {t.chat.readyTitle}
               </h1>
               <p className="mt-2 max-w-md text-sm text-muted-foreground">
-                Dein persönlicher Agent mit lokalem Gedächtnis, Dokumentensuche, Code-Sandbox und
-                selbstgelernten Fähigkeiten – ohne Lovable-Credits.
+                {t.chat.readyDesc}
               </p>
 
               {ollamaReachable === false && (
                 <div className="mt-5 flex max-w-md flex-col items-center gap-2 rounded-lg border border-status-warn/40 bg-card px-4 py-3 text-left text-xs text-muted-foreground sm:flex-row sm:justify-between">
                   <span>
-                    Ollama unter <code className="text-foreground">{settings.ollamaUrl}</code> nicht
-                    erreichbar.
+                    {t.chat.ollamaUnreachablePre}
+                    <code className="text-foreground">{settings.ollamaUrl}</code>
+                    {t.chat.ollamaUnreachablePost}
                   </span>
                   <Button asChild size="sm" variant="default" className="shrink-0">
-                    <Link to="/setup">Einrichtung öffnen</Link>
+                    <Link to="/setup">{t.chat.openSetup}</Link>
                   </Button>
                 </div>
               )}
 
               <div className="mt-7 grid w-full max-w-2xl grid-cols-1 gap-2 sm:grid-cols-2">
-                {STARTER_PROMPTS.map((prompt) => (
+                {t.chat.starterPrompts.map((prompt) => (
                   <button
                     key={prompt}
                     type="button"
@@ -337,8 +312,8 @@ export function ChatWorkspace({ threadId }: { threadId: string }) {
                     }
 
                     const label = part.toolName.startsWith("skill_")
-                      ? `Fähigkeit: ${part.toolName.slice(6)}`
-                      : (TOOL_LABELS[part.toolName] ?? part.toolName);
+                      ? `${t.chat.skillPrefix}: ${part.toolName.slice(6)}`
+                      : (t.chat.toolLabels[part.toolName] ?? part.toolName);
 
                     return (
                       <Tool
@@ -367,7 +342,7 @@ export function ChatWorkspace({ threadId }: { threadId: string }) {
           {status === "submitted" && (
             <Message from="assistant">
               <MessageContent className="bg-transparent px-0 py-0">
-                <Shimmer className="text-sm font-mono">Denkt nach…</Shimmer>
+                <Shimmer className="text-sm font-mono">{t.chat.thinking}</Shimmer>
               </MessageContent>
             </Message>
           )}
@@ -385,12 +360,12 @@ export function ChatWorkspace({ threadId }: { threadId: string }) {
               ref={textareaRef}
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Nachricht an Nodus schreiben… (Enter sendet, Shift+Enter Zeilenumbruch)"
+              placeholder={t.chat.placeholder}
               className="min-h-12 max-h-40 px-3.5 py-3 text-sm"
             />
             <PromptInputFooter className="justify-between px-2.5 pb-2">
               <span className="font-mono text-[11px] text-muted-foreground">
-                {isGenerating ? "Antwort läuft…" : "Werkzeuge & Lernen aktiv"}
+                {isGenerating ? t.chat.generating : t.chat.toolsActive}
               </span>
               <PromptInputSubmit
                 status={status}
@@ -405,10 +380,8 @@ export function ChatWorkspace({ threadId }: { threadId: string }) {
       <Sheet open={filesOpen} onOpenChange={setFilesOpen}>
         <SheetContent side="right" className="w-full max-w-xl overflow-y-auto">
           <SheetHeader>
-            <SheetTitle>Projektdateien ({files.length})</SheetTitle>
-            <SheetDescription>
-              Vom Agenten erzeugte Skripte und Dateien für diesen Chat.
-            </SheetDescription>
+            <SheetTitle>{t.chat.filesSheetTitle(files.length)}</SheetTitle>
+            <SheetDescription>{t.chat.filesSheetDesc}</SheetDescription>
           </SheetHeader>
           <div className="mt-4 flex justify-end">
             <Button
@@ -417,7 +390,7 @@ export function ChatWorkspace({ threadId }: { threadId: string }) {
               onClick={() => void downloadWorkspaceZip(files, `nodus-${threadId}.zip`)}
             >
               <DownloadIcon className="size-4" />
-              Als ZIP herunterladen
+              {t.chat.downloadZip}
             </Button>
           </div>
           <div className="mt-4 space-y-4">
@@ -425,7 +398,7 @@ export function ChatWorkspace({ threadId }: { threadId: string }) {
               <div key={file.id} className="space-y-1.5">
                 <div className="flex items-center justify-between text-xs font-mono text-muted-foreground">
                   <span>{file.path}</span>
-                  <span>{file.content.length} Zeichen</span>
+                  <span>{t.chat.charsCount(file.content.length)}</span>
                 </div>
                 <CodeBlock code={file.content} language={file.language as "lua"} />
               </div>

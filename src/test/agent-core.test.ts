@@ -3,6 +3,14 @@ import { evaluateExpression } from "@/lib/calculator";
 import { normalizeToolArgs, parseOllamaLine, parseOpenAISseLine } from "@/lib/llm";
 import { runSandboxedCode, type WorkerFactory, type WorkerLike } from "@/lib/sandbox";
 import { chunkText, cosineSimilarity, searchBM25 } from "@/lib/search";
+import {
+  DEFAULT_SYSTEM_PROMPT,
+  DEFAULT_SYSTEM_PROMPT_EN,
+  loadSettings,
+  resetSettings,
+  saveSettings,
+  setAppLanguage,
+} from "@/lib/settings";
 
 describe("Rechner (evaluateExpression)", () => {
   it("berechnet Punkt-vor-Strich, Klammern, Potenzen und Funktionen korrekt", () => {
@@ -129,5 +137,31 @@ describe("Tool-Call-Auswertung (Ollama & OpenAI-kompatibel)", () => {
     expect(parsed?.textDelta).toBe("Hallo");
     expect(parsed?.toolCallDeltas[0]?.name).toBe("remember");
     expect(normalizeToolArgs('{"expression":"1+1"}')).toEqual({ expression: "1+1" });
+  });
+});
+
+describe("Sprachumschaltung (DE / EN)", () => {
+  it("speichert Englisch/Deutsch in localStorage und passt den Standard-Systemprompt an", () => {
+    resetSettings();
+    expect(loadSettings().language).toBe("de");
+
+    const en = setAppLanguage("en");
+    expect(en.language).toBe("en");
+    expect(loadSettings().language).toBe("en");
+    expect(loadSettings().systemPrompt).toBe(DEFAULT_SYSTEM_PROMPT_EN);
+
+    const de = setAppLanguage("de");
+    expect(de.language).toBe("de");
+    expect(loadSettings().systemPrompt).toBe(DEFAULT_SYSTEM_PROMPT);
+  });
+
+  it("überschreibt einen eigenen Systemprompt beim Sprachwechsel nicht", () => {
+    resetSettings();
+    const custom = { ...loadSettings(), systemPrompt: "Mein eigener Prompt" };
+    saveSettings(custom);
+
+    setAppLanguage("en");
+    expect(loadSettings().language).toBe("en");
+    expect(loadSettings().systemPrompt).toBe("Mein eigener Prompt");
   });
 });

@@ -28,14 +28,16 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { exportFullBackup, importFullBackup, wipeAllLocalData } from "@/lib/backup";
 import { createId } from "@/lib/db";
+import { useLanguage } from "@/lib/i18n";
 import { fetchOllamaModels, type OllamaModelInfo } from "@/lib/llm";
 import { checkPcBridge, downloadPcBridgeScript } from "@/lib/pc-bridge";
 import {
   DEFAULT_SETTINGS,
-  DEFAULT_SYSTEM_PROMPT,
+  getDefaultSystemPrompt,
   loadSettings,
   saveSettings,
   type AgentSettings,
+  type AppLanguage,
   type ProviderKind,
 } from "@/lib/settings";
 
@@ -63,6 +65,7 @@ export const Route = createFileRoute("/settings")({
 
 function SettingsPage() {
   const navigate = useNavigate();
+  const { language, setLanguage, t } = useLanguage();
   const [form, setForm] = useState<AgentSettings>(DEFAULT_SETTINGS);
   const [models, setModels] = useState<OllamaModelInfo[]>([]);
   const [loadingModels, setLoadingModels] = useState(false);
@@ -70,7 +73,10 @@ function SettingsPage() {
   const importRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
-    setForm(loadSettings());
+    const sync = () => setForm(loadSettings());
+    sync();
+    window.addEventListener("nodus:settings-changed", sync);
+    return () => window.removeEventListener("nodus:settings-changed", sync);
   }, []);
 
   const updateField = <K extends keyof AgentSettings>(key: K, value: AgentSettings[K]) => {
@@ -79,7 +85,7 @@ function SettingsPage() {
 
   const handleSave = () => {
     saveSettings(form);
-    toast.success("Einstellungen lokal gespeichert.");
+    toast.success(t.settings.toastSaved);
   };
 
   const handleLoadModels = async () => {
@@ -88,12 +94,12 @@ function SettingsPage() {
       const list = await fetchOllamaModels(form.ollamaUrl, form.ollamaApiKey);
       setModels(list);
       if (list.length === 0) {
-        toast.info("Ollama erreichbar, aber noch keine Modelle geladen.");
+        toast.info(t.settings.toastNoModels);
       } else {
-        toast.success(`${list.length} Modell(e) geladen.`);
+        toast.success(t.settings.toastModelsLoaded(list.length));
       }
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Ollama nicht erreichbar.");
+      toast.error(err instanceof Error ? err.message : t.settings.toastOllamaError);
     } finally {
       setLoadingModels(false);
     }
@@ -102,11 +108,11 @@ function SettingsPage() {
   const handleTestBridge = async () => {
     const res = await checkPcBridge(form.pcBridgeUrl, form.pcBridgeToken);
     if (res.ok) {
-      setBridgeStatus(`Verbunden (${res.platform ?? "PC"} · ${res.cwd ?? ""})`);
-      toast.success("PC-Brücke verbunden.");
+      setBridgeStatus(t.settings.bridgeConnected(res.platform ?? "PC", res.cwd ?? ""));
+      toast.success(t.settings.toastBridgeOk);
     } else {
-      setBridgeStatus(`Nicht erreichbar: ${res.error ?? "Unbekannt"}`);
-      toast.error(res.error ?? "PC-Brücke nicht erreichbar.");
+      setBridgeStatus(t.settings.bridgeUnavailable(res.error ?? t.settings.unknownError));
+      toast.error(res.error ?? t.settings.toastBridgeErr);
     }
   };
 
@@ -116,10 +122,10 @@ function SettingsPage() {
       const summary = await importFullBackup(file);
       setForm(loadSettings());
       toast.success(
-        `Backup importiert (${summary.threads} Chats, ${summary.memories} Fakten, ${summary.skills} Fähigkeiten).`,
+        t.settings.toastImported(summary.threads, summary.memories, summary.skills),
       );
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Import fehlgeschlagen.");
+      toast.error(err instanceof Error ? err.message : t.settings.toastImportFailed);
     } finally {
       if (importRef.current) importRef.current.value = "";
     }
@@ -128,7 +134,7 @@ function SettingsPage() {
   const handleWipe = async () => {
     await wipeAllLocalData();
     setForm(loadSettings());
-    toast.success("Alle lokalen Daten wurden gelöscht.");
+    toast.success(t.settings.toastWiped);
     await navigate({ to: "/" });
   };
 
@@ -137,18 +143,42 @@ function SettingsPage() {
       <div className="mx-auto max-w-3xl space-y-8">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h1 className="text-2xl font-semibold tracking-tight">Einstellungen</h1>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Alles bleibt nur in deinem Browser gespeichert – keine -Credits, kein Konto.
-            </p>
+            <h1 className="text-2xl font-semibold tracking-tight">{t.settings.title}</h1>
+            <p className="mt-1 text-sm text-muted-foreground">{t.settings.subtitle}</p>
           </div>
-          <Button onClick={handleSave}>Änderungen speichern</Button>
+          <Button onClick={handleSave}>{t.settings.saveBtn}</Button>
         </div>
 
         <section className="space-y-4 rounded-lg border border-border bg-card p-5">
-          <h2 className="font-medium text-base">KI-Modell & Verbindung</h2>
+          <div>
+            <h2 className="font-medium text-base">{t.settings.languageSection}</h2>
+            <p className="mt-0.5 text-xs text-muted-foreground">{t.settings.languageDesc}</p>
+          </div>
+          <div className="space-y-1.5 max-w-xs">
+            <Label htmlFor="app-language">{t.settings.languageLabel}</Label>
+            <Select
+              value={language}
+              onValueChange={(val) => {
+                const nextLang = val as AppLanguage;
+                setLanguage(nextLang);
+                updateField("language", nextLang);
+              }}
+            >
+              <SelectTrigger id="app-language">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="de">{t.settings.langDe}</SelectItem>
+                <SelectItem value="en">{t.settings.langEn}</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </section>
+
+        <section className="space-y-4 rounded-lg border border-border bg-card p-5">
+          <h2 className="font-medium text-base">{t.settings.modelSection}</h2>
           <div className="space-y-1.5">
-            <Label htmlFor="provider">Anbieter</Label>
+            <Label htmlFor="provider">{t.settings.providerLabel}</Label>
             <Select
               value={form.provider}
               onValueChange={(val) => updateField("provider", val as ProviderKind)}
@@ -157,11 +187,9 @@ function SettingsPage() {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="ollama">
-                  Ollama (eigener PC oder eigener Cloud-Server)
-                </SelectItem>
+                <SelectItem value="ollama">{t.settings.providerOllama}</SelectItem>
                 <SelectItem value="openai-compatible">
-                  OpenAI-kompatibler Endpunkt (eigener Schlüssel)
+                  {t.settings.providerOpenai}
                 </SelectItem>
               </SelectContent>
             </Select>
@@ -170,7 +198,7 @@ function SettingsPage() {
           {form.provider === "ollama" ? (
             <div className="space-y-4">
               <div className="space-y-1.5">
-                <Label htmlFor="ollama-url">Ollama-Adresse (PC oder Cloud-Server)</Label>
+                <Label htmlFor="ollama-url">{t.settings.ollamaUrlLabel}</Label>
                 <div className="flex gap-2">
                   <Input
                     id="ollama-url"
@@ -187,26 +215,24 @@ function SettingsPage() {
                     className="gap-1.5 shrink-0"
                   >
                     <RefreshCwIcon className={loadingModels ? "size-4 animate-spin" : "size-4"} />
-                    Modelle laden
+                    {t.settings.loadModelsBtn}
                   </Button>
                 </div>
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="ollama-key">
-                  Optionaler Server-Schlüssel (nur für eigenen Cloud-Server)
-                </Label>
+                <Label htmlFor="ollama-key">{t.settings.ollamaKeyLabel}</Label>
                 <Input
                   id="ollama-key"
                   type="password"
                   value={form.ollamaApiKey}
                   onChange={(e) => updateField("ollamaApiKey", e.target.value)}
-                  placeholder="Leer lassen bei lokalem Ollama"
+                  placeholder={t.settings.ollamaKeyPlaceholder}
                 />
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="ollama-model">Aktives Modell</Label>
+                <Label htmlFor="ollama-model">{t.settings.activeModelLabel}</Label>
                 <Input
                   id="ollama-model"
                   value={form.ollamaModel}
@@ -234,10 +260,11 @@ function SettingsPage() {
 
               <div className="flex items-center justify-between gap-4 border-t border-border pt-3">
                 <div>
-                  <div className="text-sm font-medium">Ollama-Embeddings für Dokumente nutzen</div>
+                  <div className="text-sm font-medium">{t.settings.embeddingsTitle}</div>
                   <p className="text-xs text-muted-foreground">
-                    Ergänzt die lokale BM25-Suche um Bedeutungs-Suche (z. B. mit{" "}
-                    <code>nomic-embed-text</code>).
+                    {t.settings.embeddingsDescPre}
+                    <code>nomic-embed-text</code>
+                    {t.settings.embeddingsDescPost}
                   </p>
                 </div>
                 <Switch
@@ -247,7 +274,7 @@ function SettingsPage() {
               </div>
               {form.useEmbeddings && (
                 <div className="space-y-1.5">
-                  <Label htmlFor="embed-model">Embedding-Modell</Label>
+                  <Label htmlFor="embed-model">{t.settings.embeddingModelLabel}</Label>
                   <Input
                     id="embed-model"
                     value={form.embeddingModel}
@@ -260,7 +287,7 @@ function SettingsPage() {
           ) : (
             <div className="space-y-3">
               <div className="space-y-1.5">
-                <Label htmlFor="oai-url">API-Basisadresse</Label>
+                <Label htmlFor="oai-url">{t.settings.openaiUrlLabel}</Label>
                 <Input
                   id="oai-url"
                   value={form.openaiBaseUrl}
@@ -270,7 +297,7 @@ function SettingsPage() {
                 />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="oai-key">Eigener API-Schlüssel (nur lokal im Browser)</Label>
+                <Label htmlFor="oai-key">{t.settings.openaiKeyLabel}</Label>
                 <Input
                   id="oai-key"
                   type="password"
@@ -280,12 +307,12 @@ function SettingsPage() {
                 />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="oai-model">Modellname</Label>
+                <Label htmlFor="oai-model">{t.settings.openaiModelLabel}</Label>
                 <Input
                   id="oai-model"
                   value={form.openaiModel}
                   onChange={(e) => updateField("openaiModel", e.target.value)}
-                  placeholder="gpt-4o-mini oder vLLM-Modell"
+                  placeholder={t.settings.openaiModelPlaceholder}
                   className="font-mono text-xs"
                 />
               </div>
@@ -298,12 +325,9 @@ function SettingsPage() {
             <div className="space-y-0.5">
               <div className="flex items-center gap-2 font-medium text-base">
                 <TerminalIcon className="size-4 text-primary" />
-                <span>Autonome PC-Steuerung (PC-Brücke)</span>
+                <span>{t.settings.bridgeSection}</span>
               </div>
-              <p className="text-xs text-muted-foreground">
-                Erlaubt Nodus über das lokale Helfer-Skript echte Dateien auf deinem PC zu
-                bearbeiten und Befehle auszuführen.
-              </p>
+              <p className="text-xs text-muted-foreground">{t.settings.bridgeDesc}</p>
             </div>
             <Switch
               checked={form.pcBridgeEnabled}
@@ -313,7 +337,7 @@ function SettingsPage() {
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label htmlFor="bridge-url">Brücken-Adresse</Label>
+              <Label htmlFor="bridge-url">{t.settings.bridgeUrlLabel}</Label>
               <Input
                 id="bridge-url"
                 value={form.pcBridgeUrl}
@@ -322,14 +346,14 @@ function SettingsPage() {
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="bridge-token">Zugangs-Token</Label>
+              <Label htmlFor="bridge-token">{t.settings.bridgeTokenLabel}</Label>
               <div className="flex gap-2">
                 <Input
                   id="bridge-token"
                   type="password"
                   value={form.pcBridgeToken}
                   onChange={(e) => updateField("pcBridgeToken", e.target.value)}
-                  placeholder="Geheimes Passwort"
+                  placeholder={t.settings.bridgeTokenPlaceholder}
                 />
                 <Button
                   type="button"
@@ -337,7 +361,7 @@ function SettingsPage() {
                   size="sm"
                   onClick={() => updateField("pcBridgeToken", createId("nodus"))}
                 >
-                  Neu
+                  {t.settings.newTokenBtn}
                 </Button>
               </div>
             </div>
@@ -352,7 +376,7 @@ function SettingsPage() {
               onClick={() => downloadPcBridgeScript(form.pcBridgeToken)}
             >
               <DownloadIcon className="size-3.5" />
-              nodus-bridge.mjs laden
+              {t.settings.downloadBridgeBtn}
             </Button>
             <Button
               type="button"
@@ -360,7 +384,7 @@ function SettingsPage() {
               size="sm"
               onClick={() => void handleTestBridge()}
             >
-              Brücke testen
+              {t.settings.testBridgeBtn}
             </Button>
             {bridgeStatus && (
               <span className="font-mono text-xs text-muted-foreground">{bridgeStatus}</span>
@@ -370,18 +394,18 @@ function SettingsPage() {
 
         <section className="space-y-4 rounded-lg border border-border bg-card p-5">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="font-medium text-base">Persönlichkeit & Agent-Schleife</h2>
+            <h2 className="font-medium text-base">{t.settings.personalitySection}</h2>
             <Button
               type="button"
               variant="ghost"
               size="sm"
-              onClick={() => updateField("systemPrompt", DEFAULT_SYSTEM_PROMPT)}
+              onClick={() => updateField("systemPrompt", getDefaultSystemPrompt(language))}
             >
-              Standard wiederherstellen
+              {t.settings.resetPromptBtn}
             </Button>
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="sys-prompt">Systemanweisung</Label>
+            <Label htmlFor="sys-prompt">{t.settings.systemPromptLabel}</Label>
             <Textarea
               id="sys-prompt"
               value={form.systemPrompt}
@@ -391,7 +415,7 @@ function SettingsPage() {
             />
           </div>
           <div className="space-y-1.5 max-w-xs">
-            <Label htmlFor="max-steps">Max. Werkzeug-Schritte pro Antwort (1–20)</Label>
+            <Label htmlFor="max-steps">{t.settings.maxStepsLabel}</Label>
             <Input
               id="max-steps"
               type="number"
@@ -407,11 +431,11 @@ function SettingsPage() {
         </section>
 
         <section className="space-y-4 rounded-lg border border-border bg-card p-5">
-          <h2 className="font-medium text-base">Backup & Datenschutz</h2>
+          <h2 className="font-medium text-base">{t.settings.backupSection}</h2>
           <div className="flex flex-wrap gap-2">
             <Button variant="secondary" className="gap-1.5" onClick={() => void exportFullBackup()}>
               <DownloadIcon className="size-4" />
-              Alles als JSON sichern
+              {t.settings.exportBtn}
             </Button>
             <input
               ref={importRef}
@@ -426,28 +450,25 @@ function SettingsPage() {
               onClick={() => importRef.current?.click()}
             >
               <UploadIcon className="size-4" />
-              Backup einspielen
+              {t.settings.importBtn}
             </Button>
 
             <AlertDialog>
               <AlertDialogTrigger asChild>
                 <Button variant="destructive" className="gap-1.5">
                   <Trash2Icon className="size-4" />
-                  Alles löschen
+                  {t.settings.wipeBtn}
                 </Button>
               </AlertDialogTrigger>
               <AlertDialogContent>
                 <AlertDialogHeader>
-                  <AlertDialogTitle>Alle lokalen Daten löschen?</AlertDialogTitle>
-                  <AlertDialogDescription>
-                    Chats, Gedächtnis, Dokumente, Projektdateien, Fähigkeiten und Einstellungen in
-                    diesem Browser werden unwiderruflich entfernt.
-                  </AlertDialogDescription>
+                  <AlertDialogTitle>{t.settings.wipeDialogTitle}</AlertDialogTitle>
+                  <AlertDialogDescription>{t.settings.wipeDialogDesc}</AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
-                  <AlertDialogCancel>Abbrechen</AlertDialogCancel>
+                  <AlertDialogCancel>{t.settings.wipeCancel}</AlertDialogCancel>
                   <AlertDialogAction onClick={() => void handleWipe()}>
-                    Endgültig löschen
+                    {t.settings.wipeConfirm}
                   </AlertDialogAction>
                 </AlertDialogFooter>
               </AlertDialogContent>

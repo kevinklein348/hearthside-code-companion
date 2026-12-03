@@ -16,6 +16,7 @@ import {
   type NoteRecord,
   type TaskRecord,
 } from "@/lib/db";
+import { useLanguage } from "@/lib/i18n";
 import { searchBM25 } from "@/lib/search";
 
 export const Route = createFileRoute("/memory")({
@@ -39,6 +40,7 @@ export const Route = createFileRoute("/memory")({
 });
 
 function MemoryPage() {
+  const { t } = useLanguage();
   const [memories, setMemories] = useState<MemoryRecord[]>([]);
   const [notes, setNotes] = useState<NoteRecord[]>([]);
   const [tasks, setTasks] = useState<TaskRecord[]>([]);
@@ -72,7 +74,7 @@ function MemoryPage() {
   const addMemory = async () => {
     const content = newFact.trim();
     if (!content) {
-      toast.error("Bitte gib einen Fakt ein.");
+      toast.error(t.memory.toastEmptyFact);
       return;
     }
     const tags = newTags
@@ -91,7 +93,7 @@ function MemoryPage() {
     setNewFact("");
     setNewTags("");
     notifyDataChanged();
-    toast.success("Fakt im lokalen Gedächtnis gespeichert.");
+    toast.success(t.memory.toastFactSaved);
   };
 
   const saveEdit = async (record: MemoryRecord) => {
@@ -100,7 +102,7 @@ function MemoryPage() {
     await getDb().memories.put({ ...record, content, updatedAt: Date.now() });
     setEditingId(null);
     notifyDataChanged();
-    toast.success("Fakt aktualisiert.");
+    toast.success(t.memory.toastFactUpdated);
   };
 
   const deleteMemory = async (id: string) => {
@@ -143,17 +145,15 @@ function MemoryPage() {
     <div className="flex-1 overflow-y-auto px-4 py-6 sm:px-8">
       <div className="mx-auto max-w-3xl space-y-6">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Gedächtnis & Arbeitsnotizen</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Alles, was Nodus über dich gelernt hat – bleibt ausschließlich in deinem Browser.
-          </p>
+          <h1 className="text-2xl font-semibold tracking-tight">{t.memory.title}</h1>
+          <p className="mt-1 text-sm text-muted-foreground">{t.memory.subtitle}</p>
         </div>
 
         <Tabs defaultValue="memories" className="space-y-4">
           <TabsList>
-            <TabsTrigger value="memories">Fakten ({memories.length})</TabsTrigger>
-            <TabsTrigger value="tasks">Aufgaben ({tasks.length})</TabsTrigger>
-            <TabsTrigger value="notes">Notizen ({notes.length})</TabsTrigger>
+            <TabsTrigger value="memories">{t.memory.tabMemories(memories.length)}</TabsTrigger>
+            <TabsTrigger value="tasks">{t.memory.tabTasks(tasks.length)}</TabsTrigger>
+            <TabsTrigger value="notes">{t.memory.tabNotes(notes.length)}</TabsTrigger>
           </TabsList>
 
           <TabsContent value="memories" className="space-y-4">
@@ -161,18 +161,18 @@ function MemoryPage() {
               <Textarea
                 value={newFact}
                 onChange={(e) => setNewFact(e.target.value)}
-                placeholder="Neuer Fakt, z. B.: Leon entwickelt Roblox-Spiele in Lua."
+                placeholder={t.memory.factPlaceholder}
                 rows={2}
               />
               <div className="flex flex-col gap-2 sm:flex-row">
                 <Input
                   value={newTags}
                   onChange={(e) => setNewTags(e.target.value)}
-                  placeholder="Stichwörter (optional, mit Komma getrennt)"
+                  placeholder={t.memory.tagsPlaceholder}
                 />
                 <Button onClick={() => void addMemory()} className="gap-1.5 shrink-0">
                   <PlusIcon className="size-4" />
-                  Merken
+                  {t.memory.rememberBtn}
                 </Button>
               </div>
             </div>
@@ -182,7 +182,7 @@ function MemoryPage() {
               <Input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Gedächtnis durchsuchen…"
+                placeholder={t.memory.searchPlaceholder}
                 className="pl-9"
               />
             </div>
@@ -190,8 +190,7 @@ function MemoryPage() {
             <div className="space-y-2">
               {visibleMemories.length === 0 ? (
                 <p className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
-                  Noch keine Fakten gespeichert. Sag Nodus im Chat einfach „Merk dir …“ oder füge
-                  oben einen Eintrag hinzu.
+                  {t.memory.emptyFacts}
                 </p>
               ) : (
                 visibleMemories.map((mem) => (
@@ -208,10 +207,10 @@ function MemoryPage() {
                         />
                         <div className="flex justify-end gap-2">
                           <Button size="sm" variant="ghost" onClick={() => setEditingId(null)}>
-                            Abbrechen
+                            {t.memory.cancel}
                           </Button>
                           <Button size="sm" onClick={() => void saveEdit(mem)}>
-                            Speichern
+                            {t.memory.save}
                           </Button>
                         </div>
                       </div>
@@ -242,12 +241,12 @@ function MemoryPage() {
                               setEditingText(mem.content);
                             }}
                           >
-                            Bearbeiten
+                            {t.memory.edit}
                           </Button>
                           <Button
                             size="icon-sm"
                             variant="ghost"
-                            aria-label="Fakt löschen"
+                            aria-label={t.memory.deleteFactLabel}
                             onClick={() => void deleteMemory(mem.id)}
                             className="text-muted-foreground hover:text-destructive"
                           >
@@ -267,17 +266,17 @@ function MemoryPage() {
               <Input
                 value={newTaskTitle}
                 onChange={(e) => setNewTaskTitle(e.target.value)}
-                placeholder="Neue Aufgabe hinzufügen…"
+                placeholder={t.memory.taskPlaceholder}
                 onKeyDown={(e) => {
                   if (e.key === "Enter") void addTask();
                 }}
               />
-              <Button onClick={() => void addTask()}>Hinzufügen</Button>
+              <Button onClick={() => void addTask()}>{t.memory.addBtn}</Button>
             </div>
             <div className="space-y-2">
               {tasks.length === 0 ? (
                 <p className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
-                  Keine Aufgaben vorhanden.
+                  {t.memory.emptyTasks}
                 </p>
               ) : (
                 tasks.map((task) => (
@@ -302,7 +301,7 @@ function MemoryPage() {
                     <Button
                       size="icon-sm"
                       variant="ghost"
-                      aria-label="Aufgabe löschen"
+                      aria-label={t.memory.deleteTaskLabel}
                       onClick={() => void deleteTask(task.id)}
                       className="text-muted-foreground hover:text-destructive"
                     >
@@ -317,7 +316,7 @@ function MemoryPage() {
           <TabsContent value="notes" className="space-y-2">
             {notes.length === 0 ? (
               <p className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
-                Noch keine Notizen. Bitte Nodus im Chat, eine Notiz zu speichern.
+                {t.memory.emptyNotes}
               </p>
             ) : (
               notes.map((note) => (
@@ -327,7 +326,7 @@ function MemoryPage() {
                     <Button
                       size="icon-sm"
                       variant="ghost"
-                      aria-label="Notiz löschen"
+                      aria-label={t.memory.deleteNoteLabel}
                       onClick={() => void deleteNote(note.id)}
                       className="text-muted-foreground hover:text-destructive"
                     >

@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { getDb, type DocumentRecord } from "@/lib/db";
 import { deleteDocument, ingestDocumentFile } from "@/lib/documents";
+import { useLanguage } from "@/lib/i18n";
 import { searchBM25 } from "@/lib/search";
 
 export const Route = createFileRoute("/documents")({
@@ -41,6 +42,7 @@ interface SearchHit {
 }
 
 function DocumentsPage() {
+  const { t } = useLanguage();
   const [documents, setDocuments] = useState<DocumentRecord[]>([]);
   const [progress, setProgress] = useState<string | null>(null);
   const [query, setQuery] = useState("");
@@ -65,9 +67,9 @@ function DocumentsPage() {
     for (const file of Array.from(fileList)) {
       try {
         await ingestDocumentFile(file, setProgress);
-        toast.success(`„${file.name}“ lokal indiziert.`);
+        toast.success(t.documents.toastIndexed(file.name));
       } catch (err) {
-        toast.error(err instanceof Error ? err.message : "Datei konnte nicht gelesen werden.");
+        toast.error(err instanceof Error ? err.message : t.documents.toastReadError);
       }
     }
     setProgress(null);
@@ -102,11 +104,8 @@ function DocumentsPage() {
       <div className="mx-auto max-w-3xl space-y-6">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h1 className="text-2xl font-semibold tracking-tight">Lokale Dokumente</h1>
-            <p className="mt-1 text-sm text-muted-foreground">
-              PDF, Markdown, Text oder Code-Dateien werden nur im Browser gelesen und in Abschnitte
-              geteilt.
-            </p>
+            <h1 className="text-2xl font-semibold tracking-tight">{t.documents.title}</h1>
+            <p className="mt-1 text-sm text-muted-foreground">{t.documents.subtitle}</p>
           </div>
           <div>
             <input
@@ -123,7 +122,7 @@ function DocumentsPage() {
               className="gap-2"
             >
               <UploadIcon className="size-4" />
-              Dateien laden
+              {t.documents.uploadBtn}
             </Button>
           </div>
         </div>
@@ -137,8 +136,7 @@ function DocumentsPage() {
         <div className="space-y-2">
           {documents.length === 0 ? (
             <div className="rounded-lg border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
-              Noch keine Dokumente vorhanden. Lade eine PDF-, Text- oder Markdown-Datei hoch, damit
-              Nodus darin suchen kann.
+              {t.documents.empty}
             </div>
           ) : (
             documents.map((doc) => (
@@ -151,14 +149,17 @@ function DocumentsPage() {
                   <div className="min-w-0">
                     <div className="truncate font-medium text-sm">{doc.name}</div>
                     <div className="font-mono text-xs text-muted-foreground">
-                      {doc.chunkCount} Abschnitte · {Math.max(1, Math.round(doc.size / 1024))} KB
+                      {t.documents.chunksLabel(
+                        doc.chunkCount,
+                        Math.max(1, Math.round(doc.size / 1024)),
+                      )}
                     </div>
                   </div>
                 </div>
                 <Button
                   size="icon-sm"
                   variant="ghost"
-                  aria-label={`${doc.name} löschen`}
+                  aria-label={t.documents.deleteLabel(doc.name)}
                   onClick={() => void deleteDocument(doc.id)}
                   className="text-muted-foreground hover:text-destructive"
                 >
@@ -170,14 +171,14 @@ function DocumentsPage() {
         </div>
 
         <div className="space-y-3 border-t border-border pt-6">
-          <h2 className="font-medium text-base">Dokumentensuche testen</h2>
+          <h2 className="font-medium text-base">{t.documents.testSearchTitle}</h2>
           <div className="flex gap-2">
             <div className="relative flex-1">
               <SearchIcon className="pointer-events-none absolute top-2.5 left-3 size-4 text-muted-foreground" />
               <Input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Begriff in deinen Dokumenten suchen…"
+                placeholder={t.documents.searchPlaceholder}
                 className="pl-9"
                 onKeyDown={(e) => {
                   if (e.key === "Enter") void handleSearch();
@@ -185,7 +186,7 @@ function DocumentsPage() {
               />
             </div>
             <Button variant="secondary" onClick={() => void handleSearch()}>
-              Suchen
+              {t.documents.searchBtn}
             </Button>
           </div>
           {hits.length > 0 && (
@@ -197,10 +198,10 @@ function DocumentsPage() {
                 >
                   <div className="flex items-center justify-between gap-2">
                     <Badge variant="outline" className="font-mono text-[11px]">
-                      {hit.documentName} · Abschnitt {hit.index}
+                      {t.documents.hitChunk(hit.documentName, hit.index)}
                     </Badge>
                     <span className="font-mono text-[11px] text-muted-foreground">
-                      Relevanz {hit.score}
+                      {t.documents.relevance(hit.score)}
                     </span>
                   </div>
                   <p className="text-xs leading-relaxed text-muted-foreground">{hit.content}</p>
