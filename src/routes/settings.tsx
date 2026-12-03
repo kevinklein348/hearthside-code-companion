@@ -139,7 +139,7 @@ function SettingsPage() {
           <div>
             <h1 className="text-2xl font-semibold tracking-tight">Einstellungen</h1>
             <p className="mt-1 text-sm text-muted-foreground">
-              Alles bleibt nur in deinem Browser gespeichert – keine Lovable-Credits, kein Konto.
+              Alles bleibt nur in deinem Browser gespeichert – keine -Credits, kein Konto.
             </p>
           </div>
           <Button onClick={handleSave}>Änderungen speichern</Button>
