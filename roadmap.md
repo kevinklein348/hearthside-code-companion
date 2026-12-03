@@ -1,0 +1,8 @@
+# Roadmap – Nodus
+
+- [x] Lokaler Speicher (IndexedDB), Suche (BM25), Rechner, Web-Worker-Sandbox, Backup/ZIP
+- [x] Chat-Ansicht, Gedächtnis, Dokumente
+- [x] Seiten: Fähigkeiten (`/skills`), Einstellungen (`/settings`), Einrichtung (`/setup`)
+- [x] Lokale PC-Brücke (`nodus-bridge.mjs` zum Herunterladen) & PC-Werkzeuge (`pc_run_command`, `pc_read_file`, `pc_write_file`, `pc_list_dir`) + Cloud-Server-Unterstützung
+- [x] Tests für Rechner, Sandbox-Zeitlimit, Gedächtnissuche und Tool-Call-Auswertung
+- [x] End-to-End-Prüfung im Browser (Mobile + Desktop) und Commit

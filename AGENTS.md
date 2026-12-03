@@ -28,3 +28,11 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project Architecture Rules
+
+- **Zero-credit local-first architecture.** All chat threads, messages, memories, documents, skills, notes, tasks, and workspace files live exclusively in browser IndexedDB (`src/lib/db.ts` via Dexie) and settings in `localStorage` (`src/lib/settings.ts`); do not add Lovable Cloud or server-side AI Gateway calls unless the user explicitly asks to switch back.
+- **Direct browser LLM inference.** Inference streams directly from the browser (`src/lib/llm.ts`) to user-configured Ollama (local PC or user-rented cloud server) or an OpenAI-compatible endpoint with user-supplied keys.
+- **Sandboxed code and skill execution.** User- and agent-authored JavaScript (`run_code`, `create_skill`, `run_skill`) must run only inside the isolated Web Worker in `src/lib/sandbox.ts` with a strict timeout and blocked network/storage globals.
+- **Dedicated thread URLs.** Every conversation lives at `/chat/$threadId` with `ChatWorkspace` keyed by `threadId` so reloads restore the exact thread and messages cannot bleed across threads.
+- **Optional local PC autonomy.** Real PC filesystem/command tools (`pc_*`) are gated behind `settings.pcBridgeEnabled` and talk only to the user's downloaded `nodus-bridge.mjs` helper over bearer-token auth (`src/lib/pc-bridge.ts`).

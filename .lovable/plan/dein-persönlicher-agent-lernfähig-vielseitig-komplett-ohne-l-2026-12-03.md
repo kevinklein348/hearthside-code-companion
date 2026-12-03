@@ -1,9 +1,11 @@
 # Dein persönlicher Agent – lernfähig, vielseitig, komplett ohne Lovable-Credits
 
 ## Das bekommst du
+
 Eine Chat-App mit einem eigenen KI-Agenten. Das KI-Modell läuft auf deinem eigenen PC über Ollama, ein kostenloses Programm. Chats, Gedächtnis, Dokumente, Notizen, Aufgaben und Fähigkeiten bleiben nur in deinem Browser. Es gibt keinen Server, kein Konto und keine Kosten pro Nachricht. Du kannst den Code herunterladen und auch ganz ohne Lovable auf deinem PC starten.
 
 ## Bereiche der App
+
 1. **Chat**: Antworten erscheinen Wort für Wort, mit Markdown und Code-Hervorhebung. Mehrere Unterhaltungen mit eigener Adresse, in einer Seitenleiste, die auf dem Handy einklappbar ist.
 2. **Gedächtnis**: Der Agent merkt sich selbst Fakten über dich. Du kannst sie ansehen, bearbeiten und löschen. In neuen Chats nutzt er sie automatisch.
 3. **Dokumente**: Lade PDF-, Text- oder Markdown-Dateien hoch. Sie werden lokal gelesen. Der Agent sucht darin und nennt die Quelle.
@@ -14,14 +16,17 @@ Eine Chat-App mit einem eigenen KI-Agenten. Das KI-Modell läuft auf deinem eige
 8. **Einrichtungshilfe**: Eine Anleitung Schritt für Schritt: Ollama installieren, ein Modell laden (z. B. `qwen2.5-coder` fürs Programmieren) und die Verbindung testen.
 
 ## Wichtig zu wissen
+
 - Wie gut der Agent ist, hängt von deinem PC ab. Mit einer guten Grafikkarte laufen größere und klügere Modelle. Lokale Modelle sind schwächer als die großen Cloud-Modelle.
 - Ein ganzes Roblox-Spiel baut der Agent nicht allein in Roblox Studio. Er schreibt dir aber die Skripte und die Projektstruktur, die du dort einfügst.
 - Optional: In den Einstellungen kannst du einen eigenen OpenAI-kompatiblen Schlüssel eintragen. Den bezahlst du dann direkt beim Anbieter, nicht über Lovable.
 
 ## Design
+
 Ruhig und konzentriert, wie eine Arbeitskonsole: dunkles Grafit mit warmem Bernstein als Akzent, eine Schrift mit Charakter und eine Monospace-Schrift für Code. Zuerst fürs Handy optimiert.
 
 ## Technische Details
+
 - Kein Lovable Cloud und kein AI Gateway. Der Browser spricht direkt mit Ollama (`http://localhost:11434/api/chat`) mit Streaming und nativem Tool-Calling. Dafür muss bei Ollama `OLLAMA_ORIGINS` gesetzt sein, die Einrichtungshilfe erklärt das. Optional gibt es einen OpenAI-kompatiblen Anbieter (`/v1/chat/completions`, eigene URL und eigener Schlüssel, nur im Browser gespeichert).
 - Die Agent-Schleife läuft im Browser: Modell → Tool-Calls → Ergebnisse → Modell, mit einer Höchstzahl an Schritten und einem Stopp-Knopf.
 - Speicher in IndexedDB (Dexie): threads, messages, memories, documents, chunks, notes, tasks, skills, files.
