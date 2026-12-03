@@ -1,26 +1,60 @@
-# Hearthside Code Companion
+# Nodus
 
-Kannst du mir meinen eigenen Agenten erstellen der vielseitig ist lernen kann und lokal ist
+**Dein eigener KI-Agent – läuft lokal, lernt dazu, kostet keine Credits.**
 
-This project was built with [Lovable](https://lovable.dev).
+Nodus ist ein Assistent, der mit dir chattet, sich Fakten merkt, deine Dokumente
+liest, Werkzeuge benutzt, Code schreibt und neue Fähigkeiten dazulernt. Alles
+davon bleibt auf deinem Rechner: Chats, Gedächtnis, Dokumente, Fähigkeiten und
+Einstellungen liegen in deinem Browser. Es gibt kein Konto, keinen Server und
+keine Abrechnung.
 
-**Live app**: https://hearthside-code-companion.lovable.app
+Die einzige Ausnahme: wenn du ein Cloud-Modell als Modellquelle auswählst,
+gehen deine Anfragen an diesen Anbieter. Mit [Ollama](https://ollama.com) auf
+dem eigenen PC oder einem gemieteten Server bleibt alles komplett lokal.
 
-## Build with Lovable
+## Was Nodus kann
 
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/7746ff61-3a9b-4123-abf3-3cf30e2de984).
+- **Chatten** mit Verlauf pro Unterhaltung, jeder Chat hat eine eigene Adresse
+- **Gedächtnis** – merkt sich Fakten und durchsucht sie wieder
+- **Dokumente** – Texte hochladen, durchsuchen und daraus antworten lassen
+- **Fähigkeiten** – eigene Anweisungen und kleine Werkzeuge, die Nodus selbst schreibt
+- **Programmieren** – Code in einer isolierten Sandbox ausführen
+- **PC-Brücke** (optional) – Dateien in einem Projektordner lesen/schreiben und Befehle ausführen
 
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
+## Modelle
 
-## Development
+Nodus spricht mit jedem Ollama-Server und mit jeder OpenAI-kompatiblen
+Schnittstelle (z. B. vLLM, LM Studio, OpenRouter, Groq). Den Schlüssel oder die
+Adresse trägst du selbst in den Einstellungen ein.
 
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
+## Auf dem PC starten
+
+Voraussetzung ist [Node.js](https://nodejs.org).
 
 ```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
+git clone <dieses-Repository>
+cd <Repository-Ordner>
+npm install
 npm run dev
 ```
+
+Die Adresse steht im Terminal, üblicherweise `http://localhost:8080`. Dort unter
+**Einrichtung** die Ollama-Adresse `http://localhost:11434` mit „Verbindung
+testen" prüfen und ein Modell auswählen.
+
+## Desktop-App
+
+Für Windows gibt es eine fertige App mit `Nodus.exe` – ohne Node.js, ohne
+PowerShell. Sie liegt als Anhang im neuesten **Releases**-Bereich dieses
+Repositorys. Nach dem Entpacken die `Nodus.exe` im Ordner doppelklicken.
+
+## Datenschutz
+
+- Chats, Gedächtnis, Dokumente, Fähigkeiten und Einstellungen: nur in deinem Browser
+- Keine Lovable-Credits, kein Konto, kein Tracking
+- Cloud-Modelle sind optional und klar sichtbar in den Einstellungen markiert
+
+---
+
+Gebaut mit [Lovable](https://lovable.dev). Live-Preview:
+https://hearthside-code-companion.lovable.app

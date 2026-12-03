@@ -11,3 +11,5 @@
 - [x] Erweiterte Schritt-für-Schritt-Einrichtungshilfe auf `/setup` für alle Nutzer
 - [x] Sprachumschaltung Deutsch / Englisch (DE / EN) auf allen Seiten
 - [x] Windows-Desktop-App (`Nodus.exe`) ohne PowerShell bauen und Einrichtung anpassen
+- [ ] Desktop-App per GitHub Release verlinken: ZIP (159 MB) als Release-Anhang hochladen, danach Download-Knopf auf `/` und `/setup` auf die Release-URL zeigen lassen
+- [ ] GitHub-Projektseite (README) als richtige Nodus-Beschreibung mit Anleitung
