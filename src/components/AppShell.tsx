@@ -3,6 +3,7 @@ import {
   BrainIcon,
   CpuIcon,
   FileTextIcon,
+  HomeIcon,
   MenuIcon,
   MessageSquareIcon,
   PlusIcon,
@@ -35,6 +36,7 @@ import {
 import { cn } from "@/lib/utils";
 
 const NAV_ITEMS = [
+  { to: "/" as const, label: "Startseite", icon: HomeIcon },
   { to: "/memory" as const, label: "Gedächtnis", icon: BrainIcon },
   { to: "/documents" as const, label: "Dokumente", icon: FileTextIcon },
   { to: "/skills" as const, label: "Fähigkeiten", icon: CpuIcon },
